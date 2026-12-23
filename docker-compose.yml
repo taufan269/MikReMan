@@ -3,7 +3,7 @@ services:
     build: .
     container_name: mikreman
     ports:
-      - "8080:80"
+      - "80:80"
     volumes:
       - mikreman_config:/var/www/html/config
     restart: unless-stopped

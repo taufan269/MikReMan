@@ -1,8 +1,8 @@
-FROM php:8.2-apache
+FROM php:8.2-fpm
 
-# Extensions yang dipakai aplikasi (cURL untuk MikroTik REST API, openssl sudah built-in)
+# Nginx + ekstensi PHP yang dipakai aplikasi (cURL untuk MikroTik REST API)
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libcurl4-openssl-dev \
+    && apt-get install -y --no-install-recommends nginx libcurl4-openssl-dev \
     && docker-php-ext-install curl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -24,20 +24,11 @@ RUN mkdir -p /var/www/html/config \
     && chown -R www-data:www-data /var/www/html \
     && chmod 700 /var/www/html/config
 
-# Blokir akses web langsung ke folder config dan file tersembunyi
-RUN { \
-        echo '<Directory /var/www/html/config>'; \
-        echo '    Require all denied'; \
-        echo '</Directory>'; \
-        echo '<FilesMatch "^\.">'; \
-        echo '    Require all denied'; \
-        echo '</FilesMatch>'; \
-    } > /etc/apache2/conf-available/mikreman.conf \
-    && a2enconf mikreman \
-    && a2enmod headers \
-    && echo 'ServerName localhost' >> /etc/apache2/apache2.conf
+# Ganti konfigurasi nginx default
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+RUN rm -f /etc/nginx/sites-enabled/default
 
 EXPOSE 80
 
-# Pastikan folder config di volume tetap bisa ditulis www-data
-CMD ["apache2-foreground"]
+# Jalankan PHP-FPM (daemon) lalu nginx di foreground
+CMD ["sh", "-c", "php-fpm -D && exec nginx -g 'daemon off;'"]

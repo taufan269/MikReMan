@@ -2,7 +2,7 @@ FROM php:8.2-fpm
 
 # Nginx + ekstensi PHP yang dipakai aplikasi (cURL untuk MikroTik REST API)
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends nginx libcurl4-openssl-dev \
+    && apt-get install -y --no-install-recommends nginx curl libcurl4-openssl-dev \
     && docker-php-ext-install curl \
     && rm -rf /var/lib/apt/lists/*
 

@@ -27,16 +27,19 @@ function sanitizeOutput($data) {
     <meta name="robots" content="noindex, nofollow">
     <title>Tunnel Saya - VPN Remote</title>
     <link rel="icon" href="../favicon.ico" type="image/x-icon">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
     <style>
-        .stat-value { font-size: 2rem; font-weight: bold; color: #4fc3f7; }
-        .stat-label { color: #a0aec0; font-size: 0.9rem; margin-top: 0.5rem; }
-        .tunnel-card { background: linear-gradient(135deg, #1a1d23 0%, #2d3748 100%); border: 1px solid #4a5568; border-radius: 12px; }
-        .users-table { background: #1a1d23; border-radius: 12px; overflow: hidden; }
-        .table-dark th { background: #2d3748; color: #e2e8f0; }
-        .port-box { background: #1a1d23; border: 1px solid #4a5568; border-radius: 8px; padding: 0.5rem 0.75rem; font-family: monospace; overflow-wrap: anywhere; word-break: break-word; }
+        .stat-value { font-size: 2rem; font-weight: bold; color: var(--info-color); }
+        .stat-label { color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem; }
+        .tunnel-card { background: var(--dark-surface); border: 1px solid var(--dark-border); border-radius: 12px; }
+        .users-table { background: var(--dark-card); border-radius: 12px; overflow: hidden; }
+        .table-dark th { background: var(--dark-surface); color: var(--text-light); }
+        .port-box { background: var(--dark-card); border: 1px solid var(--dark-border); border-radius: 8px; padding: 0.5rem 0.75rem; font-family: monospace; overflow-wrap: anywhere; word-break: break-word; }
     </style>
 </head>
 <body>
@@ -46,11 +49,11 @@ function sanitizeOutput($data) {
                 <div class="sidebar-header">
                     <div class="brand-container">
                         <div class="brand-icon">
-                            <i class="bi bi-shield-lock-fill"></i>
+                            <i class="bi bi-hdd-network" aria-hidden="true"></i>
                         </div>
                         <a href="client.php" class="sidebar-brand">
-                            <span class="brand-text">VPN</span>
-                            <small class="brand-subtitle">Remote</small>
+                            <span class="brand-text">MikReMan</span>
+                            <small class="brand-subtitle">MikroTik VPN Remote</small>
                         </a>
                     </div>
                 </div>

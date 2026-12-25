@@ -77,6 +77,9 @@ function sanitizeOutput($data, $context = 'html') {
     <title><?php echo sanitizeOutput($page_title); ?> - VPN Remote</title>
     
     <!-- Bootstrap CSS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     
@@ -85,8 +88,8 @@ function sanitizeOutput($data, $context = 'html') {
     
     <style>
         .dashboard-card {
-            background: linear-gradient(135deg, #1a1d23 0%, #2d3748 100%);
-            border: 1px solid #4a5568;
+            background: var(--dark-surface);
+            border: 1px solid var(--dark-border);
             border-radius: 12px;
             transition: all 0.3s ease;
         }
@@ -104,13 +107,13 @@ function sanitizeOutput($data, $context = 'html') {
         .stat-value {
             font-size: 2rem;
             font-weight: bold;
-            color: #4fc3f7;
+            color: var(--info-color);
             white-space: nowrap;
             display: inline-block;
         }
         
         .stat-label {
-            color: #a0aec0;
+            color: var(--text-muted);
             font-size: 0.9rem;
             margin-top: 0.5rem;
         }
@@ -120,7 +123,7 @@ function sanitizeOutput($data, $context = 'html') {
             justify-content: space-between;
             align-items: center;
             padding: 0.75rem 0;
-            border-bottom: 1px solid #4a5568;
+            border-bottom: 1px solid var(--dark-border);
         }
         
         .resource-item:last-child {
@@ -128,39 +131,39 @@ function sanitizeOutput($data, $context = 'html') {
         }
         
         .resource-label {
-            color: #a0aec0;
+            color: var(--text-muted);
             font-weight: 500;
         }
         
         .resource-value {
-            color: #e2e8f0;
+            color: var(--text-light);
             font-weight: 600;
         }
         
         .log-container {
             height: 300px;
             overflow-y: auto;
-            background: #1a1d23;
+            background: var(--dark-card);
             border-radius: 8px;
             padding: 1rem;
-            border: 1px solid #4a5568;
+            border: 1px solid var(--dark-border);
         }
         
         .log-entry {
-            font-family: 'Courier New', monospace;
+            font-family: var(--font-mono);
             font-size: 0.85rem;
             margin-bottom: 0.5rem;
             padding: 0.25rem 0.5rem;
             border-radius: 4px;
-            background: #2d3748;
+            background: var(--dark-surface);
         }
         
         .log-time {
-            color: #4fc3f7;
+            color: var(--info-color);
         }
         
         .log-message {
-            color: #e2e8f0;
+            color: var(--text-light);
         }
         
         .status-indicator {
@@ -172,12 +175,12 @@ function sanitizeOutput($data, $context = 'html') {
         }
         
         .status-online {
-            background-color: #48bb78;
+            background-color: var(--success-color);
             animation: pulse 2s infinite;
         }
         
         .status-offline {
-            background-color: #f56565;
+            background-color: var(--danger-color);
         }
         
         @keyframes pulse {
@@ -199,7 +202,7 @@ function sanitizeOutput($data, $context = 'html') {
 
         .update-time {
             font-size: 0.8rem;
-            color: #a0aec0;
+            color: var(--text-muted);
             text-align: center;
             margin-top: 1rem;
         }
@@ -225,11 +228,11 @@ function sanitizeOutput($data, $context = 'html') {
                 <div class="sidebar-header">
                     <div class="brand-container">
                         <div class="brand-icon">
-                            <i class="bi bi-shield-lock-fill"></i>
+                            <i class="bi bi-hdd-network" aria-hidden="true"></i>
                         </div>
                         <a href="admin.php" class="sidebar-brand">
-                            <span class="brand-text">VPN</span>
-                            <small class="brand-subtitle">Remote</small>
+                            <span class="brand-text">MikReMan</span>
+                            <small class="brand-subtitle">MikroTik VPN Remote</small>
                         </a>
                     </div>
                 </div>

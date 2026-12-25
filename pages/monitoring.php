@@ -70,7 +70,7 @@ function sanitizeOutput($data, $context = 'html') {
 ?>
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -81,14 +81,17 @@ function sanitizeOutput($data, $context = 'html') {
     <meta name="robots" content="noindex, nofollow">
     <title><?php echo sanitizeOutput($page_title); ?> - Management</title>
     <link rel="icon" href="../favicon.ico" type="image/x-icon">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
 
     <style>
         .ppp-card {
-            background: linear-gradient(135deg, #1a1d23 0%, #2d3748 100%);
-            border: 1px solid #4a5568;
+            background: var(--dark-surface);
+            border: 1px solid var(--dark-border);
             border-radius: 12px;
             transition: all 0.3s ease;
         }
@@ -106,23 +109,23 @@ function sanitizeOutput($data, $context = 'html') {
         .stat-icon {
             font-size: 2.5rem;
             margin-bottom: 1rem;
-            color: #4fc3f7;
+            color: var(--info-color);
         }
 
         .stat-value {
             font-size: 2rem;
             font-weight: bold;
-            color: #4fc3f7;
+            color: var(--info-color);
         }
 
         .stat-label {
-            color: #a0aec0;
+            color: var(--text-muted);
             font-size: 0.9rem;
             margin-top: 0.5rem;
         }
 
         .users-table {
-            background: #1a1d23;
+            background: var(--dark-card);
             border-radius: 12px;
             overflow: hidden;
         }
@@ -132,15 +135,15 @@ function sanitizeOutput($data, $context = 'html') {
         }
 
         .table-dark th {
-            background: #2d3748;
-            border-color: #4a5568;
-            color: #e2e8f0;
+            background: var(--dark-surface);
+            border-color: var(--dark-border);
+            color: var(--text-light);
             font-weight: 600;
         }
 
         .table-dark td {
-            border-color: #4a5568;
-            color: #cbd5e0;
+            border-color: var(--dark-border);
+            color: var(--text-light);
         }
 
         .status-badge {
@@ -152,21 +155,21 @@ function sanitizeOutput($data, $context = 'html') {
 
         .status-up {
             background: rgba(72, 187, 120, 0.2);
-            color: #48bb78;
+            color: var(--success-color);
         }
 
         .status-down {
             background: rgba(245, 101, 101, 0.2);
-            color: #f56565;
+            color: var(--danger-color);
         }
 
         .status-unknown {
             background: rgba(237, 137, 54, 0.2);
-            color: #ed8936;
+            color: var(--warning-color);
         }
 
         .response-time {
-            font-family: 'Courier New', monospace;
+            font-family: var(--font-mono);
             font-size: 0.9rem;
         }
     </style>
@@ -179,11 +182,11 @@ function sanitizeOutput($data, $context = 'html') {
                 <div class="sidebar-header">
                     <div class="brand-container">
                         <div class="brand-icon">
-                            <i class="bi bi-shield-lock-fill"></i>
+                            <i class="bi bi-hdd-network" aria-hidden="true"></i>
                         </div>
                         <a href="admin.php" class="sidebar-brand">
-                            <span class="brand-text">VPN</span>
-                            <small class="brand-subtitle">Remote</small>
+                            <span class="brand-text">MikReMan</span>
+                            <small class="brand-subtitle">MikroTik VPN Remote</small>
                         </a>
                     </div>
                 </div>

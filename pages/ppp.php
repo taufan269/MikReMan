@@ -77,6 +77,9 @@ function sanitizeOutput($data, $context = 'html') {
     <title><?php echo sanitizeOutput($page_title); ?> - VPN Remote</title>
     
     <!-- Bootstrap CSS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     
@@ -85,8 +88,8 @@ function sanitizeOutput($data, $context = 'html') {
     
     <style>
         .ppp-card {
-            background: linear-gradient(135deg, #1a1d23 0%, #2d3748 100%);
-            border: 1px solid #4a5568;
+            background: var(--dark-surface);
+            border: 1px solid var(--dark-border);
             border-radius: 12px;
             transition: all 0.3s ease;
         }
@@ -104,17 +107,17 @@ function sanitizeOutput($data, $context = 'html') {
         .stat-value {
             font-size: 2rem;
             font-weight: bold;
-            color: #4fc3f7;
+            color: var(--info-color);
         }
         
         .stat-label {
-            color: #a0aec0;
+            color: var(--text-muted);
             font-size: 0.9rem;
             margin-top: 0.5rem;
         }
         
         .users-table {
-            background: #1a1d23;
+            background: var(--dark-card);
             border-radius: 12px;
             overflow: hidden;
         }
@@ -124,15 +127,15 @@ function sanitizeOutput($data, $context = 'html') {
         }
         
         .table-dark th {
-            background: #2d3748;
-            border-color: #4a5568;
-            color: #e2e8f0;
+            background: var(--dark-surface);
+            border-color: var(--dark-border);
+            color: var(--text-light);
             font-weight: 600;
         }
         
         .table-dark td {
-            border-color: #4a5568;
-            color: #cbd5e0;
+            border-color: var(--dark-border);
+            color: var(--text-light);
         }
         
         .table-dark tbody tr:hover {
@@ -157,13 +160,13 @@ function sanitizeOutput($data, $context = 'html') {
         
         .status-enabled {
             background: rgba(72, 187, 120, 0.2);
-            color: #48bb78;
+            color: var(--success-color);
             border: 1px solid rgba(72, 187, 120, 0.3);
         }
         
         .status-disabled {
             background: rgba(245, 101, 101, 0.2);
-            color: #f56565;
+            color: var(--danger-color);
             border: 1px solid rgba(245, 101, 101, 0.3);
         }
 
@@ -175,22 +178,22 @@ function sanitizeOutput($data, $context = 'html') {
         }
 
         .status-online {
-            background-color: #48bb78;
+            background-color: var(--success-color);
             box-shadow: 0 0 8px rgba(72, 187, 120, 0.6);
         }
 
         .status-offline {
-            background-color: #f56565;
+            background-color: var(--danger-color);
             box-shadow: 0 0 8px rgba(245, 101, 101, 0.6);
         }
 
         .status-enabled {
-            background-color: #4299e1;
+            background-color: var(--info-color);
             box-shadow: 0 0 8px rgba(66, 153, 225, 0.6);
         }
 
         .status-disabled {
-            background-color: #cbd5e0;
+            background-color: var(--text-light);
             box-shadow: 0 0 8px rgba(203, 213, 224, 0.4);
         }
 
@@ -199,7 +202,7 @@ function sanitizeOutput($data, $context = 'html') {
             align-items: center;
             gap: 0.3rem;
             font-size: 0.85rem;
-            font-family: 'Courier New', monospace;
+            font-family: var(--font-mono);
             white-space: nowrap;
         }
 
@@ -222,37 +225,37 @@ function sanitizeOutput($data, $context = 'html') {
         }
 
         .traffic-separator {
-            color: #4a5568;
+            color: var(--dark-border);
             font-weight: bold;
             padding: 0 0.15rem;
             font-size: 0.8rem;
         }
 
         .traffic-upload {
-            color: #4299e1;
+            color: var(--info-color);
         }
 
         .traffic-upload i {
-            color: #4299e1;
+            color: var(--info-color);
         }
 
         .traffic-download {
-            color: #48bb78;
+            color: var(--success-color);
         }
 
         .traffic-download i {
-            color: #48bb78;
+            color: var(--success-color);
         }
 
         .username-link {
-            color: #4299e1;
+            color: var(--info-color);
             text-decoration: none;
             font-weight: 500;
             transition: color 0.2s;
         }
 
         .username-link:hover {
-            color: #2b6cb0;
+            color: var(--info-color);
             text-decoration: underline;
         }
 
@@ -282,9 +285,9 @@ function sanitizeOutput($data, $context = 'html') {
             padding: 0.5rem 1rem;
             margin: 0.25rem;
             background: rgba(72, 187, 120, 0.15);
-            border-left: 3px solid #48bb78;
+            border-left: 3px solid var(--success-color);
             border-radius: 4px;
-            font-family: 'Courier New', monospace;
+            font-family: var(--font-mono);
             font-size: 0.9rem;
             transition: all 0.2s ease;
             overflow-wrap: anywhere;
@@ -292,7 +295,7 @@ function sanitizeOutput($data, $context = 'html') {
 
         .nat-rule-item i {
             margin-right: 0.5rem;
-            color: #48bb78;
+            color: var(--success-color);
         }
 
         .nat-rule-clickable {
@@ -302,7 +305,7 @@ function sanitizeOutput($data, $context = 'html') {
 
         .nat-rule-clickable:hover {
             background: rgba(72, 187, 120, 0.25);
-            border-left-color: #38a169;
+            border-left-color: var(--success-color);
             transform: translateX(3px);
             box-shadow: 0 2px 8px rgba(72, 187, 120, 0.3);
         }
@@ -310,7 +313,7 @@ function sanitizeOutput($data, $context = 'html') {
         .nat-rule-clickable .copy-icon {
             opacity: 0.75;
             transition: opacity 0.2s ease;
-            color: #4fc3f7;
+            color: var(--info-color);
             font-size: 0.85rem;
         }
 
@@ -326,7 +329,7 @@ function sanitizeOutput($data, $context = 'html') {
         }
 
         .nat-empty {
-            color: #a0aec0;
+            color: var(--text-muted);
             font-style: italic;
         }
 
@@ -339,22 +342,22 @@ function sanitizeOutput($data, $context = 'html') {
         
         .service-l2tp {
             background: rgba(66, 153, 225, 0.2);
-            color: #4299e1;
+            color: var(--info-color);
         }
         
         .service-pptp {
             background: rgba(159, 122, 234, 0.2);
-            color: #9f7aea;
+            color: #b59df5;
         }
         
         .service-sstp {
             background: rgba(236, 201, 75, 0.2);
-            color: #ecc94b;
+            color: var(--warning-color);
         }
         
         .service-any {
             background: rgba(128, 128, 128, 0.2);
-            color: #a0adb8;
+            color: var(--text-muted);
         }
         
         .loading-overlay {
@@ -402,7 +405,7 @@ function sanitizeOutput($data, $context = 'html') {
         }
         
         .bulk-actions {
-            background: #2d3748;
+            background: var(--dark-surface);
             border-radius: 8px;
             padding: 1rem;
             margin-bottom: 1rem;
@@ -414,7 +417,7 @@ function sanitizeOutput($data, $context = 'html') {
         }
         
         .search-filters {
-            background: #2d3748;
+            background: var(--dark-surface);
             border-radius: 8px;
             padding: 1rem;
             margin-bottom: 1rem;
@@ -431,12 +434,12 @@ function sanitizeOutput($data, $context = 'html') {
             transform: translateY(-50%);
             background: none;
             border: none;
-            color: #a0aec0;
+            color: var(--text-muted);
             cursor: pointer;
         }
         
         .password-toggle:hover {
-            color: #4fc3f7;
+            color: var(--info-color);
         }
     </style>
 </head>
@@ -456,11 +459,11 @@ function sanitizeOutput($data, $context = 'html') {
                 <div class="sidebar-header">
                     <div class="brand-container">
                         <div class="brand-icon">
-                            <i class="bi bi-shield-lock-fill"></i>
+                            <i class="bi bi-hdd-network" aria-hidden="true"></i>
                         </div>
                         <a href="admin.php" class="sidebar-brand">
-                            <span class="brand-text">VPN</span>
-                            <small class="brand-subtitle">Remote</small>
+                            <span class="brand-text">MikReMan</span>
+                            <small class="brand-subtitle">MikroTik VPN Remote</small>
                         </a>
                     </div>
                 </div>

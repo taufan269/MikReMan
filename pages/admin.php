@@ -74,7 +74,7 @@ $page_subtitle = 'Manage MikroTik settings and system configuration';
 $csrf_token = generateCSRFToken();
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -85,6 +85,9 @@ $csrf_token = generateCSRFToken();
     <meta name="robots" content="noindex, nofollow">
     <title><?php echo sanitizeOutput($page_title); ?> - Management</title>
     <link rel="icon" href="../favicon.ico" type="image/x-icon">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
     <link href="../assets/css/style.css" rel="stylesheet">
@@ -97,11 +100,11 @@ $csrf_token = generateCSRFToken();
                 <div class="sidebar-header">
                     <div class="brand-container">
                         <div class="brand-icon">
-                            <i class="bi bi-shield-lock-fill"></i>
+                            <i class="bi bi-hdd-network" aria-hidden="true"></i>
                         </div>
                         <a href="admin.php" class="sidebar-brand">
-                            <span class="brand-text">VPN</span>
-                            <small class="brand-subtitle">Remote</small>
+                            <span class="brand-text">MikReMan</span>
+                            <small class="brand-subtitle">MikroTik VPN Remote</small>
                         </a>
                     </div>
                 </div>

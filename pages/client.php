@@ -208,10 +208,10 @@ function sanitizeOutput($data) {
                             </div>
                             <div class="col-md-6">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" id="tunnelPorts" placeholder=" " value="8291,8728">
+                                    <input type="text" class="form-control" id="tunnelPorts" placeholder=" " value="<?php echo sanitizeOutput(implode(',', getDefaultTunnelPorts())); ?>">
                                     <label for="tunnelPorts">Port Internal (pisahkan koma)</label>
                                 </div>
-                                <small class="text-muted">Kosongkan jika belum ingin membuat port forwarding</small>
+                                <small class="text-muted">Kosongkan jika belum ingin membuat port forwarding. Maksimal <?php echo getMaxTunnelPorts(); ?> port per tunnel.</small>
                             </div>
                             <div class="col-12">
                                 <div class="form-check">
@@ -474,7 +474,7 @@ function sanitizeOutput($data) {
                 return;
             }
             document.getElementById('addTunnelForm').reset();
-            document.getElementById('tunnelPorts').value = '8291,8728';
+            document.getElementById('tunnelPorts').value = <?php echo json_encode(implode(',', getDefaultTunnelPorts())) ?>;
             document.getElementById('tunnelCreateNat').checked = true;
             bootstrap.Modal.getOrCreateInstance(document.getElementById('addTunnelModal')).show();
         }
@@ -483,10 +483,16 @@ function sanitizeOutput($data) {
             e.preventDefault();
             const ports = document.getElementById('tunnelPorts').value.trim();
             if (ports) {
-                const invalid = ports.split(',').map(p => p.trim()).filter(Boolean)
+                const list = ports.split(',').map(p => p.trim()).filter(Boolean);
+                const invalid = list
                     .filter(p => !/^\d{1,5}$/.test(p) || p < 1 || p > 65535);
                 if (invalid.length) {
                     showAlert('Port tidak valid: ' + invalid.join(', '), 'danger');
+                    return;
+                }
+                const maxTunnelPorts = <?php echo getMaxTunnelPorts(); ?>;
+                if (list.length > maxTunnelPorts) {
+                    showAlert('Maksimal ' + maxTunnelPorts + ' port per tunnel.', 'danger');
                     return;
                 }
             }
@@ -681,7 +687,7 @@ ${serviceConfig[service] || serviceConfig.l2tp}`;
                             <button type="submit" class="btn btn-success w-100"><i class="bi bi-plus-circle"></i> Tambah Port</button>
                         </div>
                         <div class="col-12">
-                            <small class="text-muted">Port publik akan dibuat acak otomatis oleh sistem (seperti sebelumnya).</small>
+                            <small class="text-muted">Port publik akan dibuat acak otomatis oleh sistem (seperti sebelumnya). Maksimal <?php echo getMaxTunnelPorts(); ?> port per tunnel.</small>
                         </div>
                     </form>`;
 

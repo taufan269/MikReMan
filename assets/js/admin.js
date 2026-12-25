@@ -319,7 +319,8 @@ class AdminPanel {
             username: '',
             password: '',
             port: '443',
-            use_ssl: true
+            use_ssl: true,
+            max_tunnel_ports: 3
         });
         
         this.populateForm('auth-form', {

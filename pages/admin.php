@@ -230,10 +230,17 @@ $csrf_token = generateCSRFToken();
                                         </div>
                                     </div>
                                     
-                                    <div class="mb-3">
-                                        <label for="mt_port" class="form-label">Port</label>
-                                        <input type="number" class="form-control" id="mt_port" name="port" value="443" min="1" max="65535" autocomplete="off">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="mt_port" class="form-label">Port</label>
+                                            <input type="number" class="form-control" id="mt_port" name="port" value="443" min="1" max="65535" autocomplete="off">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="max_tunnel_ports" class="form-label">Maks. Port per Tunnel</label>
+                                            <input type="number" class="form-control" id="max_tunnel_ports" name="max_tunnel_ports" value="3" min="1" max="100" required autocomplete="off">
+                                        </div>
                                     </div>
+                                    <small class="text-muted d-block mb-3">Batas jumlah port forwarding (NAT) tiap tunnel. Default 3 port: 8291 (Winbox), 8728 (API), 80 (Web).</small>
                                     
                                     <div class="d-flex gap-2">
                                         <button type="submit" class="btn btn-primary">

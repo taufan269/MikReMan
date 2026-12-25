@@ -49,7 +49,8 @@ class ConfigManager {
                 'username' => '',
                 'password' => '',
                 'port' => '443',
-                'use_ssl' => true
+                'use_ssl' => true,
+                'max_tunnel_ports' => 3
             ],
             'telegram' => [
                 'bot_token' => '',
@@ -176,5 +177,19 @@ function updateConfig($section, $key, $value) {
 function updateConfigSection($section, $data) {
     global $config_manager;
     return $config_manager->updateSection($section, $data);
+}
+
+function getMaxTunnelPorts() {
+    $raw = getConfig('mikrotik', 'max_tunnel_ports');
+    $max = (int)($raw === null ? 3 : $raw);
+    if ($max < 1) {
+        $max = 3;
+    }
+    return min($max, 100);
+}
+
+function getDefaultTunnelPorts() {
+    $defaults = ['8291', '8728', '80'];
+    return array_slice($defaults, 0, getMaxTunnelPorts());
 }
 ?>

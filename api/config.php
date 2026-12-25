@@ -174,6 +174,14 @@ function updateConfigSectionHandler($input) {
         if (empty($data)) {
             throw new Exception('Data parameter required');
         }
+
+        if ($section === 'mikrotik' && isset($data['max_tunnel_ports'])) {
+            $maxPorts = (int)$data['max_tunnel_ports'];
+            if ($maxPorts < 1 || $maxPorts > 100) {
+                throw new Exception('Maksimal port per tunnel harus antara 1 dan 100');
+            }
+            $data['max_tunnel_ports'] = $maxPorts;
+        }
         
         // Special handling for auth section - selective update
         if ($section === 'auth') {

@@ -1137,9 +1137,14 @@ function addPPPUser($input) {
         $custom_public = null;
         if (isset($input['createNatRule']) && !empty($user_data['remote-address'] ?? $input['remote_address'] ?? null)) {
             if (empty($input['ports'])) {
-                $nat_ports = ['8291', '8728'];
+                $nat_ports = getDefaultTunnelPorts();
             } else {
-                $nat_ports = array_values(array_filter(array_map('trim', explode(',', (string)$input['ports'])), 'strlen'));
+                $nat_ports = array_values(array_unique(array_filter(array_map('trim', explode(',', (string)$input['ports'])), 'strlen')));
+            }
+
+            $max_ports = getMaxTunnelPorts();
+            if (count($nat_ports) > $max_ports) {
+                throw new Exception('Maksimal ' . $max_ports . ' port per tunnel');
             }
 
             if (isAdmin() && trim((string)($input['public_ports'] ?? '')) !== '' && !empty($nat_ports)) {
@@ -2213,6 +2218,15 @@ function addNATPort($input) {
             if (($nat['to-ports'] ?? '') !== '') {
                 $existing[(string)$nat['to-ports']] = true;
             }
+        }
+
+        $max_ports = getMaxTunnelPorts();
+        $new_ports = array_filter($ports, function($p) use ($existing) {
+            return !isset($existing[(string)$p]);
+        });
+        if (count($existing) + count($new_ports) > $max_ports) {
+            $remaining = max(0, $max_ports - count($existing));
+            throw new Exception('Maksimal ' . $max_ports . ' port per tunnel. Tunnel ini sudah punya ' . count($existing) . ' port, sisa ' . $remaining . ' port.');
         }
 
         $used_public = getUsedPublicPorts($mikrotik);

@@ -24,6 +24,9 @@ RUN mkdir -p /var/www/html/config \
     && chown -R www-data:www-data /var/www/html \
     && chmod 700 /var/www/html/config
 
+# Data runtime harus di volume persisten, bukan di layer container
+VOLUME ["/var/www/html/config"]
+
 # Ganti konfigurasi nginx default
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 RUN rm -f /etc/nginx/sites-enabled/default

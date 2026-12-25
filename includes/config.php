@@ -1,39 +1,43 @@
 <?php
 
+require_once __DIR__ . '/database.php';
+
 class ConfigManager {
-    private $config_file;
-    private $key_file;
-    private $encryption_key;
-    
+    private $db;
+
     public function __construct() {
-        $this->config_file = __DIR__ . '/../config/config.json.enc';
-        $this->key_file = __DIR__ . '/../config/encryption.key';
-        $this->initializeEncryption();
-    }
-    
-    private function initializeEncryption() {
-        // Create config directory if it doesn't exist
-        $config_dir = dirname($this->config_file);
-        if (!file_exists($config_dir)) {
-            mkdir($config_dir, 0755, true);
-        }
-        
-        // Generate or load encryption key
-        if (!file_exists($this->key_file)) {
-            $this->encryption_key = random_bytes(32); // 256-bit key for AES-256
-            file_put_contents($this->key_file, base64_encode($this->encryption_key));
-            chmod($this->key_file, 0600); // Read/write for owner only
-        } else {
-            $this->encryption_key = base64_decode(file_get_contents($this->key_file));
-        }
-        
-        // Initialize default config if doesn't exist
-        if (!file_exists($this->config_file)) {
+        $this->db = getDB();
+        $this->migrateLegacyConfig();
+
+        if (empty($this->loadConfig())) {
             $this->createDefaultConfig();
         }
     }
-    
-    private function createDefaultConfig() {
+
+    private function migrateLegacyConfig() {
+        if (getMeta('legacy_config_imported')) {
+            return;
+        }
+
+        $legacy_file = __DIR__ . '/../config/config.json.enc';
+        if (file_exists($legacy_file)) {
+            $legacy = legacyDecryptPayload(file_get_contents($legacy_file));
+            if (!is_array($legacy)) {
+                return; // file ada tapi gagal didekripsi: coba lagi nanti, jangan tandai selesai
+            }
+            foreach ($legacy as $section => $values) {
+                if (is_array($values)) {
+                    foreach ($values as $key => $value) {
+                        $this->updateConfig($section, $key, $value);
+                    }
+                }
+            }
+        }
+
+        setMeta('legacy_config_imported', '1');
+    }
+
+    public function createDefaultConfig() {
         $default_config = [
             'auth' => [
                 'username' => 'user1234',
@@ -63,114 +67,95 @@ class ConfigManager {
                 'sstp' => false
             ]
         ];
-        
-        $result = $this->saveConfig($default_config);
-        if (!$result) {
-            throw new Exception('Failed to create default configuration file');
+
+        if (!$this->saveConfig($default_config)) {
+            throw new Exception('Failed to create default configuration');
         }
-        
+
         return $default_config;
     }
-    
-    public function encrypt($data) {
-        $iv = random_bytes(16); // AES block size
-        $encrypted = openssl_encrypt(json_encode($data), 'AES-256-CBC', $this->encryption_key, 0, $iv);
-        return base64_encode($iv . $encrypted);
-    }
-    
-    public function decrypt($encrypted_data) {
-        $data = base64_decode($encrypted_data);
-        $iv = substr($data, 0, 16);
-        $encrypted = substr($data, 16);
-        $decrypted = openssl_decrypt($encrypted, 'AES-256-CBC', $this->encryption_key, 0, $iv);
-        return json_decode($decrypted, true);
-    }
-    
+
     public function loadConfig() {
-        if (!file_exists($this->config_file)) {
-            // Create default config if file doesn't exist
-            return $this->createDefaultConfig();
+        $rows = $this->db->query('SELECT section, key, value FROM settings')->fetchAll();
+        $config = [];
+
+        foreach ($rows as $row) {
+            $config[$row['section']][$row['key']] = json_decode($row['value'], true);
         }
-        
-        try {
-            $encrypted_data = file_get_contents($this->config_file);
-            if ($encrypted_data === false) {
-                throw new Exception('Failed to read configuration file');
-            }
-            
-            if (empty($encrypted_data)) {
-                // If file is empty, recreate default config
-                return $this->createDefaultConfig();
-            }
-            
-            $decrypted = $this->decrypt($encrypted_data);
-            if ($decrypted === null || $decrypted === false) {
-                throw new Exception('Failed to decrypt configuration file');
-            }
-            
-            return $decrypted;
-        } catch (Exception $e) {
-            // If decryption fails, backup old file and create new default config
-            if (file_exists($this->config_file)) {
-                rename($this->config_file, $this->config_file . '.backup.' . time());
-            }
-            return $this->createDefaultConfig();
-        }
+
+        return $config;
     }
-    
+
     public function saveConfig($config) {
-        $encrypted_data = $this->encrypt($config);
-        $result = file_put_contents($this->config_file, $encrypted_data);
-        if ($result !== false) {
-            chmod($this->config_file, 0600); // Read/write for owner only
+        $this->db->beginTransaction();
+        try {
+            $this->db->exec('DELETE FROM settings');
+            $stmt = $this->db->prepare('INSERT INTO settings (section, key, value) VALUES (?, ?, ?)');
+            foreach ($config as $section => $values) {
+                if (!is_array($values)) continue;
+                foreach ($values as $key => $value) {
+                    $stmt->execute([$section, $key, json_encode($value)]);
+                }
+            }
+            $this->db->commit();
+            return true;
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            return false;
         }
-        return $result !== false;
     }
-    
+
     public function getConfig($section = null, $key = null) {
-        $config = $this->loadConfig();
-        
         if ($section === null) {
-            return $config;
+            return $this->loadConfig();
         }
-        
-        if (!isset($config[$section])) {
+
+        $stmt = $this->db->prepare('SELECT key, value FROM settings WHERE section = ?');
+        $stmt->execute([$section]);
+        $rows = $stmt->fetchAll();
+
+        if (!$rows) {
             return null;
         }
-        
+
+        $values = [];
+        foreach ($rows as $row) {
+            $values[$row['key']] = json_decode($row['value'], true);
+        }
+
         if ($key === null) {
-            return $config[$section];
+            return $values;
         }
-        
-        return $config[$section][$key] ?? null;
+
+        return array_key_exists($key, $values) ? $values[$key] : null;
     }
-    
+
     public function updateConfig($section, $key, $value) {
-        $config = $this->loadConfig();
-        
-        if ($config === null) {
-            return false;
-        }
-        
-        if (!isset($config[$section])) {
-            $config[$section] = [];
-        }
-        
-        $config[$section][$key] = $value;
-        
-        return $this->saveConfig($config);
+        $stmt = $this->db->prepare('INSERT INTO settings (section, key, value) VALUES (?, ?, ?)
+            ON CONFLICT(section, key) DO UPDATE SET value = excluded.value');
+        return $stmt->execute([$section, $key, json_encode($value)]);
     }
-    
+
     public function updateSection($section, $data) {
-        $config = $this->loadConfig();
-        
-        if ($config === null) {
+        $existing = $this->getConfig($section);
+        if (!is_array($existing)) {
+            $existing = [];
+        }
+        $merged = array_merge($existing, $data);
+
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare('INSERT INTO settings (section, key, value) VALUES (?, ?, ?)
+                ON CONFLICT(section, key) DO UPDATE SET value = excluded.value');
+            foreach ($merged as $key => $value) {
+                $stmt->execute([$section, $key, json_encode($value)]);
+            }
+            $this->db->commit();
+            return true;
+        } catch (Exception $e) {
+            $this->db->rollBack();
             return false;
         }
-        
-        $config[$section] = array_merge($config[$section] ?? [], $data);
-        
-        return $this->saveConfig($config);
     }
 }
 

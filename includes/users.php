@@ -1,51 +1,70 @@
 <?php
 
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/database.php';
 
 class CustomerStore {
-    private $file;
+    private $db;
 
     public function __construct() {
-        $this->file = __DIR__ . '/../config/customers.json.enc';
+        $this->db = getDB();
+        $this->migrateLegacyCustomers();
     }
 
-    private function emptyData() {
-        return ['customers' => [], 'tunnels' => []];
+    private function migrateLegacyCustomers() {
+        if (getMeta('legacy_customers_imported')) {
+            return;
+        }
+
+        $legacy_file = __DIR__ . '/../config/customers.json.enc';
+        if (file_exists($legacy_file)) {
+            $legacy = legacyDecryptPayload(file_get_contents($legacy_file));
+            if (!is_array($legacy)) {
+                return; // file ada tapi gagal didekripsi: coba lagi nanti, jangan tandai selesai
+            }
+            $this->db->beginTransaction();
+            try {
+                $insertCustomer = $this->db->prepare('INSERT OR IGNORE INTO customers
+                    (username, password_hash, name, max_tunnels, active, created_at) VALUES (?, ?, ?, ?, ?, ?)');
+                foreach (($legacy['customers'] ?? []) as $username => $customer) {
+                    $insertCustomer->execute([
+                        $username,
+                        $customer['password_hash'] ?? '',
+                        $customer['name'] ?? $username,
+                        max(0, (int)($customer['max_tunnels'] ?? 1)),
+                        !empty($customer['active']) ? 1 : 0,
+                        $customer['created_at'] ?? date('Y-m-d H:i:s'),
+                    ]);
+                }
+
+                $insertTunnel = $this->db->prepare('INSERT OR IGNORE INTO tunnels
+                    (tunnel_name, owner, created_at) VALUES (?, ?, ?)');
+                foreach (($legacy['tunnels'] ?? []) as $tunnelName => $record) {
+                    $insertTunnel->execute([
+                        $tunnelName,
+                        $record['owner'] ?? '',
+                        $record['created_at'] ?? date('Y-m-d H:i:s'),
+                    ]);
+                }
+                $this->db->commit();
+            } catch (Exception $e) {
+                $this->db->rollBack();
+                return;
+            }
+        }
+
+        setMeta('legacy_customers_imported', '1');
     }
 
-    private function load() {
-        global $config_manager;
-
-        if (!file_exists($this->file)) {
-            return $this->emptyData();
-        }
-
-        $raw = file_get_contents($this->file);
-        if ($raw === false || trim($raw) === '') {
-            return $this->emptyData();
-        }
-
-        $data = $config_manager->decrypt($raw);
-        if (!is_array($data)) {
-            return $this->emptyData();
-        }
-
-        $data += $this->emptyData();
-        if (!is_array($data['customers'])) $data['customers'] = [];
-        if (!is_array($data['tunnels'])) $data['tunnels'] = [];
-
-        return $data;
-    }
-
-    private function save($data) {
-        global $config_manager;
-
-        $encrypted = $config_manager->encrypt($data);
-        $result = file_put_contents($this->file, $encrypted, LOCK_EX);
-        if ($result !== false) {
-            @chmod($this->file, 0600);
-        }
-        return $result !== false;
+    private function rowToCustomer($row) {
+        if (!$row) return null;
+        return [
+            'username' => $row['username'],
+            'password_hash' => $row['password_hash'],
+            'name' => $row['name'],
+            'max_tunnels' => (int)$row['max_tunnels'],
+            'active' => (bool)$row['active'],
+            'created_at' => $row['created_at'],
+        ];
     }
 
     public function isValidUsername($username) {
@@ -53,12 +72,18 @@ class CustomerStore {
     }
 
     public function getCustomers() {
-        return $this->load()['customers'];
+        $rows = $this->db->query('SELECT username, password_hash, name, max_tunnels, active, created_at FROM customers ORDER BY created_at ASC')->fetchAll();
+        $customers = [];
+        foreach ($rows as $row) {
+            $customers[$row['username']] = $this->rowToCustomer($row);
+        }
+        return $customers;
     }
 
     public function getCustomer($username) {
-        $customers = $this->load()['customers'];
-        return $customers[$username] ?? null;
+        $stmt = $this->db->prepare('SELECT username, password_hash, name, max_tunnels, active, created_at FROM customers WHERE username = ?');
+        $stmt->execute([$username]);
+        return $this->rowToCustomer($stmt->fetch());
     }
 
     public function createCustomer($username, $password, $name, $maxTunnels) {
@@ -77,12 +102,11 @@ class CustomerStore {
             throw new Exception('Password minimal 6 karakter');
         }
 
-        $data = $this->load();
-        if (isset($data['customers'][$username])) {
+        if ($this->getCustomer($username)) {
             throw new Exception('Username pelanggan sudah ada');
         }
 
-        $data['customers'][$username] = [
+        $customer = [
             'username' => $username,
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
             'name' => trim($name) !== '' ? trim($name) : $username,
@@ -91,20 +115,28 @@ class CustomerStore {
             'created_at' => date('Y-m-d H:i:s'),
         ];
 
-        if (!$this->save($data)) {
-            throw new Exception('Gagal menyimpan data pelanggan');
+        $stmt = $this->db->prepare('INSERT INTO customers (username, password_hash, name, max_tunnels, active, created_at) VALUES (?, ?, ?, ?, ?, ?)');
+        try {
+            $stmt->execute([
+                $customer['username'],
+                $customer['password_hash'],
+                $customer['name'],
+                $customer['max_tunnels'],
+                1,
+                $customer['created_at'],
+            ]);
+        } catch (PDOException $e) {
+            throw new Exception('Username pelanggan sudah ada');
         }
 
-        return $this->publicCustomer($data['customers'][$username]);
+        return $this->publicCustomer($customer);
     }
 
     public function updateCustomer($username, $data) {
-        $store = $this->load();
-        if (!isset($store['customers'][$username])) {
+        $customer = $this->getCustomer($username);
+        if (!$customer) {
             throw new Exception('Pelanggan tidak ditemukan');
         }
-
-        $customer = $store['customers'][$username];
 
         if (array_key_exists('name', $data)) {
             $name = trim((string)$data['name']);
@@ -126,31 +158,37 @@ class CustomerStore {
             $customer['password_hash'] = password_hash($data['password'], PASSWORD_DEFAULT);
         }
 
-        $store['customers'][$username] = $customer;
-
-        if (!$this->save($store)) {
-            throw new Exception('Gagal menyimpan data pelanggan');
-        }
+        $stmt = $this->db->prepare('UPDATE customers SET password_hash = ?, name = ?, max_tunnels = ?, active = ? WHERE username = ?');
+        $stmt->execute([
+            $customer['password_hash'],
+            $customer['name'],
+            $customer['max_tunnels'],
+            $customer['active'] ? 1 : 0,
+            $username,
+        ]);
 
         return $this->publicCustomer($customer);
     }
 
     public function deleteCustomer($username) {
-        $store = $this->load();
-        if (!isset($store['customers'][$username])) {
+        if (!$this->getCustomer($username)) {
             throw new Exception('Pelanggan tidak ditemukan');
         }
 
-        unset($store['customers'][$username]);
-
-        // Tunnel yang masih ada di MikroTik kembali jadi milik admin.
-        foreach ($store['tunnels'] as $tunnelName => $record) {
-            if (isset($record['owner']) && $record['owner'] === $username) {
-                $store['tunnels'][$tunnelName]['owner'] = '';
-            }
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare('DELETE FROM customers WHERE username = ?');
+            $stmt->execute([$username]);
+            // Tunnel yang masih ada di MikroTik kembali jadi milik admin.
+            $stmt = $this->db->prepare("UPDATE tunnels SET owner = '' WHERE owner = ?");
+            $stmt->execute([$username]);
+            $this->db->commit();
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            throw $e;
         }
 
-        return $this->save($store);
+        return true;
     }
 
     public function publicCustomer($customer) {
@@ -160,65 +198,55 @@ class CustomerStore {
 
     public function setTunnelOwner($tunnelName, $owner) {
         if ($tunnelName === '') return;
-        $store = $this->load();
 
         if ($owner === '' || $owner === null) {
-            unset($store['tunnels'][$tunnelName]);
-        } else {
-            $store['tunnels'][$tunnelName] = [
-                'owner' => $owner,
-                'created_at' => $store['tunnels'][$tunnelName]['created_at'] ?? date('Y-m-d H:i:s'),
-            ];
+            $stmt = $this->db->prepare('DELETE FROM tunnels WHERE tunnel_name = ?');
+            $stmt->execute([$tunnelName]);
+            return;
         }
 
-        if (!$this->save($store)) {
-            throw new Exception('Gagal menyimpan kepemilikan tunnel');
-        }
+        $stmt = $this->db->prepare('INSERT INTO tunnels (tunnel_name, owner, created_at) VALUES (?, ?, ?)
+            ON CONFLICT(tunnel_name) DO UPDATE SET owner = excluded.owner');
+        $stmt->execute([$tunnelName, $owner, date('Y-m-d H:i:s')]);
     }
 
     public function removeTunnel($tunnelName) {
-        $store = $this->load();
-        if (isset($store['tunnels'][$tunnelName])) {
-            unset($store['tunnels'][$tunnelName]);
-            $this->save($store);
-        }
+        $stmt = $this->db->prepare('DELETE FROM tunnels WHERE tunnel_name = ?');
+        $stmt->execute([$tunnelName]);
     }
 
     public function renameTunnel($oldName, $newName) {
         if ($oldName === $newName) return;
-        $store = $this->load();
-        if (isset($store['tunnels'][$oldName])) {
-            $store['tunnels'][$newName] = $store['tunnels'][$oldName];
-            unset($store['tunnels'][$oldName]);
-            $this->save($store);
-        }
+        $stmt = $this->db->prepare('UPDATE tunnels SET tunnel_name = ? WHERE tunnel_name = ?');
+        $stmt->execute([$newName, $oldName]);
     }
 
     public function getTunnelOwner($tunnelName) {
-        $tunnels = $this->load()['tunnels'];
-        return $tunnels[$tunnelName]['owner'] ?? '';
+        $stmt = $this->db->prepare('SELECT owner FROM tunnels WHERE tunnel_name = ?');
+        $stmt->execute([$tunnelName]);
+        $owner = $stmt->fetchColumn();
+        return $owner === false ? '' : $owner;
     }
 
     public function getTunnelOwners() {
+        $rows = $this->db->query('SELECT tunnel_name, owner FROM tunnels')->fetchAll();
         $owners = [];
-        foreach ($this->load()['tunnels'] as $name => $record) {
-            $owners[$name] = $record['owner'] ?? '';
+        foreach ($rows as $row) {
+            $owners[$row['tunnel_name']] = $row['owner'];
         }
         return $owners;
     }
 
     public function getTunnelNamesByOwner($owner) {
-        $names = [];
-        foreach ($this->load()['tunnels'] as $name => $record) {
-            if (($record['owner'] ?? '') === $owner) {
-                $names[] = $name;
-            }
-        }
-        return $names;
+        $stmt = $this->db->prepare('SELECT tunnel_name FROM tunnels WHERE owner = ?');
+        $stmt->execute([$owner]);
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
     }
 
     public function countTunnelsByOwner($owner) {
-        return count($this->getTunnelNamesByOwner($owner));
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM tunnels WHERE owner = ?');
+        $stmt->execute([$owner]);
+        return (int)$stmt->fetchColumn();
     }
 }
 
@@ -229,3 +257,4 @@ function getCustomerStore() {
     }
     return $store;
 }
+?>

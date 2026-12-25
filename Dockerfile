@@ -19,7 +19,7 @@ RUN { \
 # Salin aplikasi
 COPY . /var/www/html
 
-# Folder config (tempat config.json.enc + encryption.key dibuat saat runtime)
+# Folder config (tempat database SQLite mikreman.sqlite dibuat saat runtime)
 RUN mkdir -p /var/www/html/config \
     && chown -R www-data:www-data /var/www/html \
     && chmod 700 /var/www/html/config

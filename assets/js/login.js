@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // Basic validation
             if (!username || !password) {
                 e.preventDefault();
-                showNotification('Please fill in all fields', 'warning');
+                showNotification('Isi username dan password terlebih dahulu.', 'warning');
                 return false;
             }
             
@@ -78,43 +78,6 @@ document.addEventListener('DOMContentLoaded', function() {
         window.history.replaceState(null, null, window.location.href);
     }
     
-    // Credential suggestion functionality
-    const defaultCredentials = document.querySelector('.default-credentials');
-    if (defaultCredentials) {
-        const credentialSpans = defaultCredentials.querySelectorAll('.credential');
-        credentialSpans.forEach(function(span, index) {
-            span.style.cursor = 'pointer';
-            span.title = 'Click to use this credential';
-            
-            span.addEventListener('click', function() {
-                const value = span.textContent;
-                if (index === 0) {
-                    // Username
-                    const usernameInput = document.getElementById('username');
-                    if (usernameInput) {
-                        usernameInput.value = value;
-                        usernameInput.focus();
-                        usernameInput.blur();
-                    }
-                } else {
-                    // Password
-                    const passwordInput = document.getElementById('password');
-                    if (passwordInput) {
-                        passwordInput.value = value;
-                        passwordInput.focus();
-                        passwordInput.blur();
-                    }
-                }
-                
-                // Add visual feedback
-                span.style.transform = 'scale(0.95)';
-                setTimeout(() => {
-                    span.style.transform = 'scale(1)';
-                }, 150);
-            });
-        });
-    }
-    
     // Keyboard shortcuts
     document.addEventListener('keydown', function(e) {
         // Ctrl/Cmd + Enter to submit form
@@ -136,12 +99,13 @@ function showNotification(message, type = 'info', duration = 4000) {
     // Create notification element
     const notification = document.createElement('div');
     notification.className = `alert alert-${type} custom-notification`;
+    notification.setAttribute('role', 'alert');
     notification.style.cssText = `
         position: fixed;
         top: 20px;
         right: 20px;
         z-index: 9999;
-        min-width: 300px;
+        min-width: 280px;
         max-width: calc(100vw - 2rem);
         animation: slideInRight 0.3s ease-out;
         border: none;
@@ -155,7 +119,7 @@ function showNotification(message, type = 'info', duration = 4000) {
     if (type === 'success') icon = 'bi-check-circle';
     
     notification.innerHTML = `
-        <i class="bi ${icon} me-2"></i>
+        <i class="bi ${icon} me-2" aria-hidden="true"></i>
         ${message}
         <button type="button" class="btn-close ms-auto" aria-label="Tutup" style="filter: invert(1) grayscale(100%) brightness(200%);"></button>
     `;
@@ -190,15 +154,6 @@ style.textContent = `
     @keyframes slideOutRight {
         from { transform: translateX(0); opacity: 1; }
         to { transform: translateX(100%); opacity: 0; }
-    }
-    
-    .credential {
-        transition: all 0.2s ease;
-    }
-    
-    .credential:hover {
-        transform: scale(1.05);
-        box-shadow: 0 2px 8px rgba(13, 110, 253, 0.3);
     }
 `;
 document.head.appendChild(style);

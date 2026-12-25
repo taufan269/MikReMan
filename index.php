@@ -81,16 +81,16 @@ function resetLoginAttempts($ip) {
 
 // Handle timeout message
 if (isset($_GET['timeout']) && $_GET['timeout'] === '1') {
-    $timeout_msg = 'Session expired due to inactivity. Please login again.';
+    $timeout_msg = 'Sesi berakhir karena tidak aktif. Silakan masuk lagi.';
 }
 
 // Handle login form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // CSRF protection
     if (!hash_equals($_SESSION['csrf_token'] ?? '', $_POST['csrf_token'] ?? '')) {
-        $error = 'Invalid request. Please try again.';
+        $error = 'Permintaan tidak valid. Silakan coba lagi.';
     } elseif (isRateLimited($client_ip)) {
-        $error = 'Too many failed attempts. Please try again in ' . ceil(LOGIN_LOCKOUT_TIME / 60) . ' minutes.';
+        $error = 'Terlalu banyak percobaan gagal. Coba lagi dalam ' . ceil(LOGIN_LOCKOUT_TIME / 60) . ' menit.';
     } else {
         // Input validation
         $username = trim($_POST['username'] ?? '');
@@ -98,10 +98,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         // Validate input lengths
         if (strlen($username) > MAX_USERNAME_LENGTH || strlen($password) > MAX_PASSWORD_LENGTH) {
-            $error = 'Invalid input length.';
+            $error = 'Panjang input tidak valid.';
             recordFailedAttempt($client_ip);
         } elseif (empty($username) || empty($password)) {
-            $error = 'Please enter both username and password.';
+            $error = 'Masukkan username dan password.';
             recordFailedAttempt($client_ip);
         } elseif (authenticate($username, $password, $role)) {
             // Successful login
@@ -120,7 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: pages/' . ($role === 'customer' ? 'client.php' : 'admin.php'));
             exit;
         } else {
-            $error = 'Invalid username or password.';
+            $error = 'Username atau password salah.';
             recordFailedAttempt($client_ip);
         }
     }
@@ -132,7 +132,7 @@ if (!isset($_SESSION['csrf_token'])) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -140,129 +140,152 @@ if (!isset($_SESSION['csrf_token'])) {
     <meta http-equiv="X-Frame-Options" content="DENY">
     <meta http-equiv="X-XSS-Protection" content="1; mode=block">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <title>VPN Remote - Login</title>
+    <title>Masuk | MikReMan</title>
     <link rel="icon" href="favicon.ico" type="image/x-icon">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
     <link href="assets/css/style.css" rel="stylesheet">
 </head>
 <body class="login-body">
-    <div class="container-fluid vh-100">
-        <div class="row h-100">
-            <div class="col-md-6 d-flex align-items-center justify-content-center">
-                <div class="login-container">
-                    <div class="text-center mb-4">
-                        <div class="login-logo mb-3">
-                            <div class="logo-circle">
-                                <i class="bi bi-shield-lock-fill"></i>
-                            </div>
-                        </div>
-                        <h2 class="login-title">
-                            VPN Remote
-                        </h2>
-                        <p class="login-subtitle">MikroTik VPN Remote Manager</p>
-                        <div class="login-divider"></div>
+    <main class="login-shell">
+        <section class="login-brand" aria-labelledby="login-headline">
+            <div class="login-brand-top">
+                <div class="login-wordmark">
+                    <span class="login-mark" aria-hidden="true">
+                        <i class="bi bi-hdd-network"></i>
+                    </span>
+                    <span class="login-wordmark-text">
+                        <span class="login-wordmark-name">MikReMan</span>
+                        <span class="login-wordmark-sub">MikroTik VPN Remote</span>
+                    </span>
+                </div>
+                <span class="login-version">v1.69</span>
+            </div>
+
+            <div class="login-brand-body">
+                <p class="login-eyebrow">Remote VPN panel</p>
+                <h1 class="login-headline" id="login-headline">
+                    Kendalikan VPN MikroTik <span class="login-headline-accent">tanpa buka Winbox.</span>
+                </h1>
+                <p class="login-lead">
+                    Buat user L2TP, PPTP, dan SSTP, atur port, lalu pantau koneksi dari satu panel. Akses admin dan pelanggan dipisah dengan jelas.
+                </p>
+                <div class="login-topology" aria-hidden="true">
+                    <div class="topo-node">
+                        <span class="topo-icon"><i class="bi bi-laptop"></i></span>
+                        <span class="topo-label">Klien</span>
                     </div>
-                    
+                    <div class="topo-link">
+                        <span class="topo-link-tag">HTTPS</span>
+                    </div>
+                    <div class="topo-node topo-node-core">
+                        <span class="topo-icon"><i class="bi bi-hdd-network"></i></span>
+                        <span class="topo-label">MikReMan</span>
+                    </div>
+                    <div class="topo-link topo-link-2">
+                        <span class="topo-link-tag">API</span>
+                    </div>
+                    <div class="topo-node">
+                        <span class="topo-icon"><i class="bi bi-router"></i></span>
+                        <span class="topo-label">MikroTik</span>
+                    </div>
+                </div>
+            </div>
+
+            <dl class="login-specs">
+                <div>
+                    <dt>RouterOS</dt>
+                    <dd>7.5 ke atas</dd>
+                </div>
+                <div>
+                    <dt>Protokol</dt>
+                    <dd>L2TP, PPTP, SSTP</dd>
+                </div>
+                <div>
+                    <dt>Akses</dt>
+                    <dd>Admin &amp; pelanggan</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="login-panel" aria-labelledby="login-title">
+            <div class="login-panel-inner">
+                <div class="login-container">
+                    <div class="login-panel-head">
+                        <h2 class="login-title" id="login-title">Masuk ke panel</h2>
+                        <p class="login-subtitle">Gunakan akun admin atau akun pelanggan Anda.</p>
+                    </div>
+
                     <?php if ($timeout_msg): ?>
                     <div class="alert alert-warning" role="alert">
-                        <i class="bi bi-clock-history me-2"></i>
-                        <?php echo htmlspecialchars($timeout_msg); ?>
+                        <i class="bi bi-clock-history" aria-hidden="true"></i>
+                        <span><?php echo htmlspecialchars($timeout_msg); ?></span>
                     </div>
                     <?php endif; ?>
-                    
+
                     <?php if ($error): ?>
                     <div class="alert alert-danger" role="alert">
-                        <i class="bi bi-exclamation-triangle me-2"></i>
-                        <?php echo htmlspecialchars($error); ?>
+                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                        <span><?php echo htmlspecialchars($error); ?></span>
                     </div>
                     <?php endif; ?>
-                    
+
                     <form method="POST" action="" class="login-form" autocomplete="on">
                         <!-- CSRF Token -->
                         <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
-                        
-                        <div class="mb-3">
-                            <div class="form-floating">
-                                <input type="text" class="form-control" id="username" name="username" 
-                                       value="<?php echo htmlspecialchars($_POST['username'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" 
-                                       placeholder=" " required autofocus autocomplete="username"
+
+                        <div class="login-field">
+                            <label for="username" class="form-label">Username</label>
+                            <div class="login-input">
+                                <i class="bi bi-person" aria-hidden="true"></i>
+                                <input type="text" class="form-control" id="username" name="username"
+                                       value="<?php echo htmlspecialchars($_POST['username'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                                       placeholder="Masukkan username" required autofocus autocomplete="username"
                                        maxlength="<?php echo MAX_USERNAME_LENGTH; ?>">
-                                <label for="username">
-                                    <i class="bi bi-person me-2"></i>Username
-                                </label>
                             </div>
                         </div>
-                        
-                        <div class="mb-4">
-                            <div class="input-group has-validation">
-                                <div class="form-floating flex-grow-1">
-                                    <input type="password" class="form-control border-end-0" id="password" name="password" 
-                                           placeholder=" " required autocomplete="current-password"
-                                           maxlength="<?php echo MAX_PASSWORD_LENGTH; ?>">
-                                    <label for="password">
-                                        <i class="bi bi-lock me-2"></i>Password
-                                    </label>
-                                </div>
-                                <button class="btn btn-outline-secondary border-start-0" type="button" id="togglePassword" aria-label="Show or hide password" aria-controls="password">
+
+                        <div class="login-field">
+                            <label for="password" class="form-label">Password</label>
+                            <div class="login-input login-input-password">
+                                <i class="bi bi-lock" aria-hidden="true"></i>
+                                <input type="password" class="form-control" id="password" name="password"
+                                       placeholder="Masukkan password" required autocomplete="current-password"
+                                       maxlength="<?php echo MAX_PASSWORD_LENGTH; ?>">
+                                <button class="login-toggle" type="button" id="togglePassword" aria-label="Tampilkan password" aria-controls="password">
                                     <i class="bi bi-eye" id="toggleIcon" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
-                        
+
                         <button type="submit" class="btn btn-primary w-100 login-btn">
                             <span class="btn-text">
-                                <i class="bi bi-box-arrow-in-right me-2"></i>
-                                Login
+                                Masuk
+                                <i class="bi bi-arrow-right" aria-hidden="true"></i>
                             </span>
                             <span class="btn-loading d-none">
-                                <i class="bi bi-arrow-clockwise spin me-2"></i>
-                                Logging in...
+                                <i class="bi bi-arrow-clockwise spin" aria-hidden="true"></i>
+                                Memproses...
                             </span>
                         </button>
                     </form>
-                    
+
+                    <p class="login-note">
+                        <i class="bi bi-shield-check" aria-hidden="true"></i>
+                        <span>Sesi berakhir otomatis setelah 60 menit tidak aktif.</span>
+                    </p>
                 </div>
             </div>
-            
-            <div class="col-md-6 d-none d-md-flex align-items-center justify-content-center login-bg">
-                <div class="text-center text-white">
-                    <div class="hero-animation">
-                        <div class="floating-element">
-                            <i class="bi bi-router display-1 mb-4"></i>
-                        </div>
-                        <div class="connection-lines">
-                            <div class="line line-1"></div>
-                            <div class="line line-2"></div>
-                            <div class="line line-3"></div>
-                        </div>
-                    </div>
-                    <h3 class="hero-title">MikReMan V.1.69</h3>
-                    <p class="hero-subtitle">Manage your MikroTik VPN users with ease</p>
-                    <div class="feature-list mt-4">
-                        <div class="feature-item">
-                            <i class="bi bi-check-circle me-2"></i>
-                            Real-time monitoring
-                        </div>
-                        <div class="feature-item">
-                            <i class="bi bi-check-circle me-2"></i>
-                            Easy service management
-                        </div>
-                        <div class="feature-item">
-                            <i class="bi bi-check-circle me-2"></i>
-                            Secure configuration
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <footer class="footer">
-        <div class="container text-center">
-            <small class="text-muted">Made by Mostech</small>
-        </div>
-    </footer>
+
+            <footer class="login-foot">
+                <span>Editor by Taufan</span>
+                <span>MikReMan v1.69</span>
+            </footer>
+        </section>
+    </main>
     
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="assets/js/login.js"></script>

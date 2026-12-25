@@ -204,8 +204,8 @@ if (!isset($_SESSION['csrf_token'])) {
                                         <i class="bi bi-lock me-2"></i>Password
                                     </label>
                                 </div>
-                                <button class="btn btn-outline-secondary border-start-0" type="button" id="togglePassword" tabindex="-1">
-                                    <i class="bi bi-eye" id="toggleIcon"></i>
+                                <button class="btn btn-outline-secondary border-start-0" type="button" id="togglePassword" aria-label="Show or hide password" aria-controls="password">
+                                    <i class="bi bi-eye" id="toggleIcon" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>

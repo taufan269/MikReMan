@@ -140,8 +140,6 @@ function sanitizeOutput($data, $context = 'html') {
         }
         
         .btn-action {
-            padding: 0.25rem 0.5rem;
-            margin: 0 0.125rem;
             border-radius: 6px;
         }
 
@@ -174,7 +172,6 @@ function sanitizeOutput($data, $context = 'html') {
             height: 12px;
             border-radius: 50%;
             display: inline-block;
-            cursor: pointer;
         }
 
         .status-online {
@@ -265,7 +262,12 @@ function sanitizeOutput($data, $context = 'html') {
         }
 
         .nat-details-row {
+            display: none;
             background-color: rgba(66, 153, 225, 0.05);
+        }
+
+        .nat-details-row.is-open {
+            display: table-row;
         }
 
         .nat-details-container {
@@ -275,6 +277,8 @@ function sanitizeOutput($data, $context = 'html') {
         .nat-rule-item {
             display: inline-flex;
             align-items: center;
+            flex-wrap: wrap;
+            max-width: 100%;
             padding: 0.5rem 1rem;
             margin: 0.25rem;
             background: rgba(72, 187, 120, 0.15);
@@ -283,6 +287,7 @@ function sanitizeOutput($data, $context = 'html') {
             font-family: 'Courier New', monospace;
             font-size: 0.9rem;
             transition: all 0.2s ease;
+            overflow-wrap: anywhere;
         }
 
         .nat-rule-item i {
@@ -303,18 +308,21 @@ function sanitizeOutput($data, $context = 'html') {
         }
 
         .nat-rule-clickable .copy-icon {
-            opacity: 0;
+            opacity: 0.75;
             transition: opacity 0.2s ease;
             color: #4fc3f7;
             font-size: 0.85rem;
         }
 
-        .nat-rule-clickable:hover .copy-icon {
+        .nat-rule-clickable:hover .copy-icon,
+        .nat-rule-clickable:focus-visible .copy-icon {
             opacity: 1;
         }
 
         .nat-port-text {
             flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere;
         }
 
         .nat-empty {
@@ -458,8 +466,8 @@ function sanitizeOutput($data, $context = 'html') {
                 </div>
                 
                 <!-- Mobile menu toggle -->
-                <button class="btn btn-outline-secondary d-md-none mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarNav" aria-expanded="false">
-                    <i class="bi bi-list"></i> Menu
+                <button class="btn btn-outline-secondary d-md-none mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarNav" aria-expanded="false" aria-controls="sidebarNav">
+                    <i class="bi bi-list" aria-hidden="true"></i> Menu
                 </button>
                 
                 <nav class="sidebar-nav collapse d-md-block" id="sidebarNav">
@@ -527,7 +535,7 @@ function sanitizeOutput($data, $context = 'html') {
                 <div id="alerts-container"></div>
                 
                 <!-- PPP Statistics Cards -->
-                <div class="row mb-4">
+                <div class="row mb-4 stats-row">
                     <div class="col-lg-4 mb-3">
                         <div class="card ppp-card">
                             <div class="card-body">
@@ -628,12 +636,12 @@ function sanitizeOutput($data, $context = 'html') {
                         </button>
                     </div>
                     <div class="card-body p-0">
-                        <div class="table-responsive">
+                        <div class="table-responsive table-cards">
                             <table class="table table-dark table-hover mb-0" id="usersTable">
                                 <thead>
                                     <tr>
                                         <th width="40">
-                                            <input type="checkbox" class="form-check-input" id="selectAll">
+                                            <input type="checkbox" class="form-check-input" id="selectAll" aria-label="Pilih semua pengguna">
                                         </th>
                                         <th class="sort-header" data-sort="name" onclick="pppManager.sortUsers('name')" style="cursor: pointer;">
                                             Name
@@ -656,7 +664,7 @@ function sanitizeOutput($data, $context = 'html') {
                                         <th class="sort-header" data-sort="traffic" onclick="pppManager.sortUsers('traffic')" style="cursor: pointer;">
                                             Traffic
                                         </th>
-                                        <th width="200">Actions</th>
+                                        <th>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="usersTableBody">
@@ -682,36 +690,41 @@ function sanitizeOutput($data, $context = 'html') {
                     <h5 class="modal-title">
                         <i class="bi bi-person-plus"></i> Add PPP User
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form id="addUserForm">
                     <div class="modal-body">
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <div class="form-floating position-relative">
-                                    <input type="text" class="form-control" id="userName" name="name" required style="padding-right: 50px;">
-                                    <label for="userName">Username</label>
-                                    <button type="button" class="btn btn-outline-info btn-sm position-absolute" 
-                                            style="top: 50%; right: 10px; transform: translateY(-50%); z-index: 10; padding: 0.25rem 0.5rem;"
-                                            onclick="generateRandomName()" title="Generate Random Username">
-                                        <i class="bi bi-shuffle"></i>
-                                    </button>
+                                <div class="floating-field">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="userName" name="name" required>
+                                        <label for="userName">Username</label>
+                                    </div>
+                                    <div class="floating-actions">
+                                        <button type="button" class="btn btn-outline-info"
+                                                onclick="generateRandomName()" title="Generate Random Username" aria-label="Generate random username">
+                                            <i class="bi bi-shuffle" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <div class="form-floating position-relative">
-                                    <input type="password" class="form-control" id="userPassword" name="password" required style="padding-right: 90px;">
-                                    <label for="userPassword">Password</label>
-                                    <button type="button" class="btn btn-outline-info btn-sm position-absolute" 
-                                            style="top: 50%; right: 45px; transform: translateY(-50%); z-index: 10; padding: 0.25rem 0.5rem;"
-                                            onclick="generateRandomPassword()" title="Generate Random Password">
-                                        <i class="bi bi-shuffle"></i>
-                                    </button>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm position-absolute" 
-                                            style="top: 50%; right: 10px; transform: translateY(-50%); z-index: 10; padding: 0.25rem 0.5rem;"
-                                            onclick="togglePassword('userPassword')" title="Show/Hide Password">
-                                        <i class="bi bi-eye" id="userPasswordIcon"></i>
-                                    </button>
+                                <div class="floating-field floating-field-double">
+                                    <div class="form-floating">
+                                        <input type="password" class="form-control" id="userPassword" name="password" required>
+                                        <label for="userPassword">Password</label>
+                                    </div>
+                                    <div class="floating-actions">
+                                        <button type="button" class="btn btn-outline-info"
+                                                onclick="generateRandomPassword()" title="Generate Random Password" aria-label="Generate random password">
+                                            <i class="bi bi-shuffle" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary"
+                                                onclick="togglePassword('userPassword')" title="Show/Hide Password" aria-label="Show or hide password">
+                                            <i class="bi bi-eye" id="userPasswordIcon" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -783,7 +796,7 @@ function sanitizeOutput($data, $context = 'html') {
                     <h5 class="modal-title">
                         <i class="bi bi-pencil"></i> Edit PPP User
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form id="editUserForm">
                     <div class="modal-body">
@@ -834,7 +847,7 @@ function sanitizeOutput($data, $context = 'html') {
                     <h5 class="modal-title">
                         <i class="bi bi-info-circle"></i> User Details
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body" id="userDetailsContent">
                     <!-- Details will be loaded here -->
@@ -953,7 +966,7 @@ function sanitizeOutput($data, $context = 'html') {
                     <div class="alert alert-${type} alert-dismissible fade show" id="${alertId}" role="alert">
                         <i class="bi bi-${type === 'success' ? 'check-circle' : type === 'warning' ? 'exclamation-triangle' : 'x-circle'}"></i>
                         ${message}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 `;
                 
@@ -1296,78 +1309,80 @@ function sanitizeOutput($data, $context = 'html') {
                     const isOnline = this.isUserOnline(user.name);
                     const trafficData = this.getUserTraffic(user.name);
                     const isChecked = this.selectedUsers.has(user['.id']);
+                    const userName = this.escapeHtml(user.name || '-');
+                    const userId = user['.id'];
+                    const isDisabled = user.disabled === 'true';
                     return `
                     <tr>
-                        <td>
+                        <td class="cell-check">
                             <input type="checkbox" class="form-check-input user-checkbox"
-                                   data-user-id="${user['.id']}"
+                                   data-user-id="${userId}"
+                                   aria-label="Pilih ${userName}"
                                    ${isChecked ? 'checked' : ''}
                                    onchange="pppManager.handleUserSelection(this)">
                         </td>
-                        <td>
+                        <td data-label="Name">
                             <a href="#" class="username-link"
-                               onclick="pppManager.toggleNATRules(event, '${this.escapeHtml(user.name)}', '${user['.id']}')">
-                                ${this.escapeHtml(user.name || '-')}
+                               onclick="pppManager.toggleNATRules(event, '${this.escapeHtml(user.name)}', '${userId}')">
+                                ${userName}
                             </a>
                             ${user.owner ? `<span class="badge bg-info text-dark ms-1" title="Pemilik tunnel">${this.escapeHtml(user.owner)}</span>` : ''}
                         </td>
-                        <td>
+                        <td data-label="Service">
                             <span class="service-badge service-${user.service || 'any'}">
                                 ${(user.service || 'any').toUpperCase()}
                             </span>
                         </td>
-                        <td>${this.escapeHtml(user['remote-address'] || '-')}</td>
-                        <td>${this.escapeHtml(user['last-caller-id'] || 'Never')}</td>
-                        <td class="text-center">
-                            <div class="status-indicator ${user.disabled === 'true' ? 'status-disabled' : 'status-enabled'}"
-                                 title="${user.disabled === 'true' ? 'Disabled' : 'Enabled'}">
-                            </div>
+                        <td data-label="Local IP">${this.escapeHtml(user['remote-address'] || '-')}</td>
+                        <td data-label="Caller ID">${this.escapeHtml(user['last-caller-id'] || 'Never')}</td>
+                        <td data-label="Status">
+                            <span class="badge ${isDisabled ? 'bg-secondary' : 'bg-success'}">${isDisabled ? 'Disabled' : 'Enabled'}</span>
                         </td>
-                        <td class="text-center">
-                            <div class="status-indicator ${isOnline ? 'status-online' : 'status-offline'}"
-                                 title="${isOnline ? 'Online' : 'Offline'}">
-                            </div>
+                        <td data-label="Mode">
+                            <span class="badge ${isOnline ? 'bg-success' : 'bg-secondary'}">${isOnline ? 'Online' : 'Offline'}</span>
                         </td>
-                        <td>
+                        <td data-label="Traffic">
                             ${isOnline ? `
                                 <div class="traffic-info-compact">
                                     <span class="traffic-item-compact traffic-upload">
-                                        <i class="bi bi-arrow-up-circle-fill"></i>
+                                        <i class="bi bi-arrow-up-circle-fill" aria-hidden="true"></i>
                                         <span class="traffic-value">${trafficData.txRate}</span>
                                     </span>
                                     <span class="traffic-separator">-</span>
                                     <span class="traffic-item-compact traffic-download">
-                                        <i class="bi bi-arrow-down-circle-fill"></i>
+                                        <i class="bi bi-arrow-down-circle-fill" aria-hidden="true"></i>
                                         <span class="traffic-value">${trafficData.rxRate}</span>
                                     </span>
                                 </div>
                             ` : '<small class="text-muted">-</small>'}
                         </td>
-                        <td>
-                            <button class="btn btn-sm btn-outline-info btn-action"
-                                    onclick="pppManager.showUserDetails('${user['.id']}')"
-                                    title="View Details">
-                                <i class="bi bi-info-circle"></i>
-                            </button>
-                            <button class="btn btn-sm btn-outline-warning btn-action"
-                                    onclick="pppManager.editUser('${user['.id']}')"
-                                    title="Edit User">
-                                <i class="bi bi-pencil"></i>
-                            </button>
-                            <button class="btn btn-sm ${user.disabled === 'true' ? 'btn-outline-success' : 'btn-outline-warning'} btn-action"
-                                    onclick="pppManager.toggleUserStatus('${user['.id']}')"
-                                    title="${user.disabled === 'true' ? 'Enable User' : 'Disable User'}">
-                                <i class="bi bi-${user.disabled === 'true' ? 'unlock' : 'lock'}"></i>
-                            </button>
-                            <button class="btn btn-sm btn-outline-danger btn-action"
-                                    onclick="pppManager.deleteUser('${user['.id']}')"
-                                    title="Delete User">
-                                <i class="bi bi-trash"></i>
-                            </button>
+                        <td class="cell-actions" data-label="Actions">
+                            <div class="table-actions">
+                                <button class="btn btn-sm btn-outline-info btn-action"
+                                        onclick="pppManager.showUserDetails('${userId}')"
+                                        title="View Details" aria-label="View details ${userName}">
+                                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-warning btn-action"
+                                        onclick="pppManager.editUser('${userId}')"
+                                        title="Edit User" aria-label="Edit user ${userName}">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </button>
+                                <button class="btn btn-sm ${isDisabled ? 'btn-outline-success' : 'btn-outline-warning'} btn-action"
+                                        onclick="pppManager.toggleUserStatus('${userId}')"
+                                        title="${isDisabled ? 'Enable User' : 'Disable User'}" aria-label="${isDisabled ? 'Enable' : 'Disable'} user ${userName}">
+                                    <i class="bi bi-${isDisabled ? 'unlock' : 'lock'}" aria-hidden="true"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger btn-action"
+                                        onclick="pppManager.deleteUser('${userId}')"
+                                        title="Delete User" aria-label="Delete user ${userName}">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>
-                    <tr id="nat-row-${user['.id']}" class="nat-details-row" style="display: none;">
-                        <td colspan="9">
+                    <tr id="nat-row-${userId}" class="nat-details-row">
+                        <td colspan="9" class="cell-nat">
                             <div class="nat-details-container">
                                 <div class="spinner-border spinner-border-sm" role="status">
                                     <span class="visually-hidden">Loading...</span>
@@ -1391,7 +1406,7 @@ function sanitizeOutput($data, $context = 'html') {
                     const natRow = document.getElementById(`nat-row-${userId}`);
 
                     if (natRow) {
-                        natRow.style.display = 'table-row';
+                        natRow.classList.add('is-open');
 
                         // Restore cached NAT content
                         const escapedUserId = CSS.escape(userId);
@@ -1738,22 +1753,20 @@ function sanitizeOutput($data, $context = 'html') {
                             </div>
                             
                             <div class="col-12 mt-3">
-                                <label class="form-label"><strong>MikroTik Client Configuration</strong></label>
-                                <div class="position-relative">
-                                    <textarea class="form-control bg-dark text-light" 
-                                              id="mikrotikConfigText" 
-                                              readonly 
-                                              rows="4" 
-                                              style="font-family: monospace; resize: none; overflow-y: auto;">${mikrotikConfig}</textarea>
+                                <label class="form-label" for="mikrotikConfigText"><strong>MikroTik Client Configuration</strong></label>
+                                <textarea class="form-control bg-dark text-light" 
+                                          id="mikrotikConfigText" 
+                                          readonly 
+                                          rows="4" 
+                                          style="font-family: monospace; resize: none; overflow-y: auto;">${this.escapeHtml(mikrotikConfig)}</textarea>
+                                <div class="table-actions mt-2">
                                     <button type="button" 
-                                            class="btn btn-outline-success btn-sm position-absolute" 
-                                            style="top: 10px; right: 10px; z-index: 10;"
-                                            onclick="pppManager.copyToClipboard('mikrotikConfigText')"
-                                            title="Copy to Clipboard">
-                                        <i class="bi bi-clipboard"></i>
+                                            class="btn btn-outline-success btn-sm"
+                                            onclick="pppManager.copyToClipboard('mikrotikConfigText')">
+                                        <i class="bi bi-clipboard" aria-hidden="true"></i> Copy Script
                                     </button>
                                 </div>
-                                <small class="text-muted">Copy this configuration and paste it into your MikroTik terminal to setup the client connection.</small>
+                                <small class="text-muted d-block mt-2">Copy this configuration and paste it into your MikroTik terminal to setup the client connection.</small>
                             </div>
                             
                             <div class="col-12 mt-3">
@@ -1785,7 +1798,7 @@ function sanitizeOutput($data, $context = 'html') {
                                                     <div class="col-md-6">
                                                         <label class="form-label">Status</label>
                                                         <div class="form-control-plaintext">
-                                                            <span class="status-badge status-${user.disabled === 'true' ? 'disabled' : 'enabled'}">
+                                                            <span class="badge ${user.disabled === 'true' ? 'bg-secondary' : 'bg-success'}">
                                                                 ${user.disabled === 'true' ? 'Disabled' : 'Enabled'}
                                                             </span>
                                                         </div>
@@ -1863,9 +1876,9 @@ function sanitizeOutput($data, $context = 'html') {
 
                 if (!natRow) return;
 
-                if (natRow.style.display === 'none' || !natRow.style.display) {
+                if (!natRow.classList.contains('is-open')) {
                     // Show NAT rules
-                    natRow.style.display = 'table-row';
+                    natRow.classList.add('is-open');
 
                     // Track as open
                     this.openNATRows.add(userId);
@@ -1874,7 +1887,7 @@ function sanitizeOutput($data, $context = 'html') {
                     await this.loadNATRules(username, userId);
                 } else {
                     // Hide NAT rules
-                    natRow.style.display = 'none';
+                    natRow.classList.remove('is-open');
 
                     // Remove from open tracking
                     this.openNATRows.delete(userId);
@@ -1938,12 +1951,15 @@ function sanitizeOutput($data, $context = 'html') {
 
                                 return `
                                     <div class="nat-rule-item nat-rule-clickable"
+                                         role="button" tabindex="0"
                                          onclick="pppManager.copyNATPort('${this.escapeHtml(copyText)}', event)"
-                                         title="Click to copy: ${this.escapeHtml(copyText)}">
-                                        <i class="bi bi-arrow-right-circle-fill"></i>
+                                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pppManager.copyNATPort('${this.escapeHtml(copyText)}', event)}"
+                                         title="Click to copy: ${this.escapeHtml(copyText)}"
+                                         aria-label="Copy ${this.escapeHtml(displayText)}">
+                                        <i class="bi bi-arrow-right-circle-fill" aria-hidden="true"></i>
                                         <span class="badge bg-secondary me-2">${protocol.toUpperCase()}</span>
                                         <span class="nat-port-text">${this.escapeHtml(displayText)}</span>
-                                        <i class="bi bi-clipboard-check ms-2 copy-icon"></i>
+                                        <i class="bi bi-clipboard-check ms-2 copy-icon" aria-hidden="true"></i>
                                     </div>
                                 `;
                             }).join('');

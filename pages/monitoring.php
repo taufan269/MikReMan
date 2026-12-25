@@ -189,8 +189,8 @@ function sanitizeOutput($data, $context = 'html') {
                 </div>
 
                 <!-- Mobile menu toggle -->
-                <button class="btn btn-outline-secondary d-md-none mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarNav" aria-expanded="false">
-                    <i class="bi bi-list"></i> Menu
+                <button class="btn btn-outline-secondary d-md-none mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarNav" aria-expanded="false" aria-controls="sidebarNav">
+                    <i class="bi bi-list" aria-hidden="true"></i> Menu
                 </button>
 
                 <nav class="sidebar-nav collapse d-md-block" id="sidebarNav">
@@ -264,7 +264,7 @@ function sanitizeOutput($data, $context = 'html') {
                 <div id="alertContainer"></div>
 
                 <!-- Statistics Cards -->
-                <div class="row mb-4">
+                <div class="row mb-4 stats-row stats-row-4">
                     <div class="col-lg-3 mb-3">
                         <div class="card ppp-card">
                             <div class="card-body">
@@ -328,7 +328,7 @@ function sanitizeOutput($data, $context = 'html') {
                         </div>
                     </div>
                     <div class="card-body p-0">
-                        <div class="table-responsive">
+                        <div class="table-responsive table-cards">
                             <table class="table table-dark table-hover mb-0">
                         <thead>
                             <tr>
@@ -364,7 +364,7 @@ function sanitizeOutput($data, $context = 'html') {
             <div class="modal-content bg-dark">
                 <div class="modal-header border-secondary">
                     <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Add Network Host</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <form id="addNetwatchForm">
@@ -447,7 +447,7 @@ function sanitizeOutput($data, $context = 'html') {
                                 <i class="bi bi-inbox fs-1 text-muted"></i>
                                 <p class="mt-2 mb-0 text-muted">No netwatch hosts configured</p>
                                 <button class="btn btn-sm btn-primary mt-2" data-bs-toggle="modal" data-bs-target="#addNetwatchModal">
-                                    <i class="bi bi-plus-circle"></i> Add First Host
+                                    <i class="bi bi-plus-circle" aria-hidden="true"></i> Add First Host
                                 </button>
                             </td>
                         </tr>
@@ -464,25 +464,27 @@ function sanitizeOutput($data, $context = 'html') {
 
                     return `
                         <tr>
-                            <td><code>${this.escapeHtml(host.host)}</code></td>
-                            <td>${this.escapeHtml(host.comment || host.name || '-')}</td>
-                            <td>
+                            <td data-label="Host"><code>${this.escapeHtml(host.host)}</code></td>
+                            <td data-label="Name">${this.escapeHtml(host.comment || host.name || '-')}</td>
+                            <td data-label="Status">
                                 <span class="status-badge ${statusClass}">
-                                    <i class="bi bi-${statusIcon}"></i> ${status.toUpperCase()}
+                                    <i class="bi bi-${statusIcon}" aria-hidden="true"></i> ${status.toUpperCase()}
                                 </span>
                             </td>
-                            <td>
+                            <td data-label="Response Time">
                                 <span class="response-time ${host['done-tests'] > 0 ? 'text-info' : 'text-muted'}">
                                     ${host['done-tests'] > 0 ? (host['response-time'] || '-') : '-'}
                                 </span>
                             </td>
-                            <td class="text-muted">${host.since || '-'}</td>
-                            <td class="text-muted">${host.interval || '10s'}</td>
-                            <td class="text-muted">${host.timeout || '5s'}</td>
-                            <td>
-                                <button class="btn btn-sm btn-danger" onclick="monitoring.deleteNetwatch('${host['.id']}')">
-                                    <i class="bi bi-trash"></i>
-                                </button>
+                            <td data-label="Since" class="text-muted">${host.since || '-'}</td>
+                            <td data-label="Interval" class="text-muted">${host.interval || '10s'}</td>
+                            <td data-label="Timeout" class="text-muted">${host.timeout || '5s'}</td>
+                            <td class="cell-actions" data-label="Actions">
+                                <div class="table-actions">
+                                    <button class="btn btn-sm btn-danger" onclick="monitoring.deleteNetwatch('${host['.id']}')" title="Delete host" aria-label="Delete host ${this.escapeHtml(host.host)}">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     `;
@@ -572,7 +574,7 @@ function sanitizeOutput($data, $context = 'html') {
                 const alertHtml = `
                     <div class="alert alert-${type} alert-dismissible fade show" role="alert">
                         ${message}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 `;
                 document.getElementById('alertContainer').innerHTML = alertHtml;

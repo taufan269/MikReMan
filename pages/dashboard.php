@@ -192,12 +192,28 @@ function sanitizeOutput($data, $context = 'html') {
             right: 20px;
             z-index: 1050;
         }
-        
+
+        .log-entry {
+            overflow-wrap: anywhere;
+        }
+
         .update-time {
             font-size: 0.8rem;
             color: #a0aec0;
             text-align: center;
             margin-top: 1rem;
+        }
+
+        @media (max-width: 767.98px) {
+            .connection-status {
+                position: static;
+                margin-bottom: 1rem;
+            }
+
+            .connection-status .alert {
+                margin-bottom: 0;
+                padding: 0.75rem 1rem;
+            }
         }
     </style>
 </head>
@@ -219,8 +235,8 @@ function sanitizeOutput($data, $context = 'html') {
                 </div>
                 
                 <!-- Mobile menu toggle -->
-                <button class="btn btn-outline-secondary d-md-none mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarNav" aria-expanded="false">
-                    <i class="bi bi-list"></i> Menu
+                <button class="btn btn-outline-secondary d-md-none mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarNav" aria-expanded="false" aria-controls="sidebarNav">
+                    <i class="bi bi-list" aria-hidden="true"></i> Menu
                 </button>
                 
                 <nav class="sidebar-nav collapse d-md-block" id="sidebarNav">
@@ -288,7 +304,7 @@ function sanitizeOutput($data, $context = 'html') {
                 <!-- Connection Status -->
                 <div class="connection-status">
                     <div class="alert alert-success d-flex align-items-center" id="connection-alert">
-                        <span class="status-indicator status-online"></span>
+                        <span class="status-indicator status-online" aria-hidden="true"></span>
                         <span>Connected to MikroTik</span>
                     </div>
                 </div>
@@ -356,7 +372,7 @@ function sanitizeOutput($data, $context = 'html') {
                                 </div>
                             </div>
                             <div class="card-body">
-                                <div class="row text-center">
+                                <div class="row text-center stats-row">
                                     <div class="col-4">
                                         <div class="stat-card">
                                             <div class="stat-value" id="total-users">-</div>
@@ -623,11 +639,11 @@ function sanitizeOutput($data, $context = 'html') {
                     if (isConnected) {
                         alert.className = 'alert alert-success d-flex align-items-center';
                         indicator.className = 'status-indicator status-online';
-                        alert.innerHTML = '<span class="status-indicator status-online"></span><span>Connected to MikroTik</span>';
+                        alert.innerHTML = '<span class="status-indicator status-online" aria-hidden="true"></span><span>Connected to MikroTik</span>';
                     } else {
                         alert.className = 'alert alert-danger d-flex align-items-center';
                         indicator.className = 'status-indicator status-offline';
-                        alert.innerHTML = '<span class="status-indicator status-offline"></span><span>Connection Lost</span>';
+                        alert.innerHTML = '<span class="status-indicator status-offline" aria-hidden="true"></span><span>Connection Lost</span>';
                     }
                 }
             }

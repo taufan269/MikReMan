@@ -14,8 +14,10 @@ document.addEventListener('DOMContentLoaded', function() {
             // Toggle icon
             if (type === 'text') {
                 toggleIcon.className = 'bi bi-eye-slash';
+                togglePassword.setAttribute('aria-label', 'Sembunyikan password');
             } else {
                 toggleIcon.className = 'bi bi-eye';
+                togglePassword.setAttribute('aria-label', 'Tampilkan password');
             }
         });
     }
@@ -140,6 +142,7 @@ function showNotification(message, type = 'info', duration = 4000) {
         right: 20px;
         z-index: 9999;
         min-width: 300px;
+        max-width: calc(100vw - 2rem);
         animation: slideInRight 0.3s ease-out;
         border: none;
         box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.3);
@@ -154,7 +157,7 @@ function showNotification(message, type = 'info', duration = 4000) {
     notification.innerHTML = `
         <i class="bi ${icon} me-2"></i>
         ${message}
-        <button type="button" class="btn-close ms-auto" style="filter: invert(1) grayscale(100%) brightness(200%);"></button>
+        <button type="button" class="btn-close ms-auto" aria-label="Tutup" style="filter: invert(1) grayscale(100%) brightness(200%);"></button>
     `;
     
     // Add close functionality

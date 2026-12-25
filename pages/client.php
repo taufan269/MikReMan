@@ -36,7 +36,7 @@ function sanitizeOutput($data) {
         .tunnel-card { background: linear-gradient(135deg, #1a1d23 0%, #2d3748 100%); border: 1px solid #4a5568; border-radius: 12px; }
         .users-table { background: #1a1d23; border-radius: 12px; overflow: hidden; }
         .table-dark th { background: #2d3748; color: #e2e8f0; }
-        .port-box { background: #1a1d23; border: 1px solid #4a5568; border-radius: 8px; padding: 0.5rem 0.75rem; font-family: monospace; }
+        .port-box { background: #1a1d23; border: 1px solid #4a5568; border-radius: 8px; padding: 0.5rem 0.75rem; font-family: monospace; overflow-wrap: anywhere; word-break: break-word; }
     </style>
 </head>
 <body>
@@ -55,8 +55,8 @@ function sanitizeOutput($data) {
                     </div>
                 </div>
 
-                <button class="btn btn-outline-secondary d-md-none mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarNav" aria-expanded="false">
-                    <i class="bi bi-list"></i> Menu
+                <button class="btn btn-outline-secondary d-md-none mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarNav" aria-expanded="false" aria-controls="sidebarNav">
+                    <i class="bi bi-list" aria-hidden="true"></i> Menu
                 </button>
 
                 <nav class="sidebar-nav collapse d-md-block" id="sidebarNav">
@@ -87,7 +87,7 @@ function sanitizeOutput($data) {
                             </div>
                             <div class="header-text">
                                 <h1 class="page-title">Tunnel Saya</h1>
-                                <p class="page-subtitle">Halo, <?php echo sanitizeOutput($display_name); ?> — kelola akun VPN dan port forwarding Anda</p>
+                                <p class="page-subtitle">Halo, <?php echo sanitizeOutput($display_name); ?>. Kelola akun VPN dan port forwarding Anda</p>
                             </div>
                         </div>
                     </div>
@@ -95,7 +95,7 @@ function sanitizeOutput($data) {
 
                 <div id="alerts-container"></div>
 
-                <div class="row mb-4">
+                <div class="row mb-4 stats-row">
                     <div class="col-md-4 mb-3">
                         <div class="card tunnel-card">
                             <div class="card-body text-center">
@@ -133,7 +133,7 @@ function sanitizeOutput($data) {
                         </button>
                     </div>
                     <div class="card-body p-0">
-                        <div class="table-responsive">
+                        <div class="table-responsive table-cards">
                             <table class="table table-dark table-hover align-middle mb-0">
                                 <thead>
                                     <tr>
@@ -141,7 +141,7 @@ function sanitizeOutput($data) {
                                         <th>Service</th>
                                         <th>IP Tunnel</th>
                                         <th>Status</th>
-                                        <th style="width: 240px;">Aksi</th>
+                                        <th>Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tunnels-body">
@@ -162,29 +162,37 @@ function sanitizeOutput($data) {
                 <form id="addTunnelForm">
                     <div class="modal-header border-secondary">
                         <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Tambah Tunnel</h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
                     <div class="modal-body">
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <div class="form-floating position-relative">
-                                    <input type="text" class="form-control" id="tunnelName" required style="padding-right: 50px;">
-                                    <label for="tunnelName">Username Tunnel</label>
-                                    <button type="button" class="btn btn-outline-info btn-sm position-absolute" style="top: 50%; right: 10px; transform: translateY(-50%); z-index: 10; padding: 0.25rem 0.5rem;" onclick="generateTunnelName()" title="Acak username">
-                                        <i class="bi bi-shuffle"></i>
-                                    </button>
+                                <div class="floating-field">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="tunnelName" required>
+                                        <label for="tunnelName">Username Tunnel</label>
+                                    </div>
+                                    <div class="floating-actions">
+                                        <button type="button" class="btn btn-outline-info" onclick="generateTunnelName()" title="Acak username" aria-label="Acak username">
+                                            <i class="bi bi-shuffle" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <div class="form-floating position-relative">
-                                    <input type="password" class="form-control" id="tunnelPassword" required style="padding-right: 90px;">
-                                    <label for="tunnelPassword">Password</label>
-                                    <button type="button" class="btn btn-outline-info btn-sm position-absolute" style="top: 50%; right: 45px; transform: translateY(-50%); z-index: 10; padding: 0.25rem 0.5rem;" onclick="generateTunnelPassword()" title="Acak password">
-                                        <i class="bi bi-shuffle"></i>
-                                    </button>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm position-absolute" style="top: 50%; right: 10px; transform: translateY(-50%); z-index: 10; padding: 0.25rem 0.5rem;" onclick="togglePassword('tunnelPassword')" title="Lihat password">
-                                        <i class="bi bi-eye" id="tunnelPasswordIcon"></i>
-                                    </button>
+                                <div class="floating-field floating-field-double">
+                                    <div class="form-floating">
+                                        <input type="password" class="form-control" id="tunnelPassword" required>
+                                        <label for="tunnelPassword">Password</label>
+                                    </div>
+                                    <div class="floating-actions">
+                                        <button type="button" class="btn btn-outline-info" onclick="generateTunnelPassword()" title="Acak password" aria-label="Acak password">
+                                            <i class="bi bi-shuffle" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('tunnelPassword')" title="Lihat password" aria-label="Tampilkan atau sembunyikan password">
+                                            <i class="bi bi-eye" id="tunnelPasswordIcon" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -226,7 +234,7 @@ function sanitizeOutput($data) {
             <div class="modal-content bg-dark">
                 <div class="modal-header border-secondary">
                     <h5 class="modal-title"><i class="bi bi-diagram-3"></i> Port Forwarding</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body" id="portsContent">
                     <div class="text-center py-4"><div class="spinner-border" role="status"></div></div>
@@ -242,7 +250,7 @@ function sanitizeOutput($data) {
                 <form id="passwordForm">
                     <div class="modal-header border-secondary">
                         <h5 class="modal-title"><i class="bi bi-key"></i> Ubah Password Tunnel</h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
                     <div class="modal-body">
                         <p class="mb-3">Tunnel: <strong id="passwordTunnelName">-</strong></p>
@@ -250,7 +258,7 @@ function sanitizeOutput($data) {
                             <label for="newTunnelPassword" class="form-label">Password Baru</label>
                             <div class="input-group">
                                 <input type="password" class="form-control" id="newTunnelPassword" required minlength="1">
-                                <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('newTunnelPassword')"><i class="bi bi-eye"></i></button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('newTunnelPassword')" aria-label="Tampilkan atau sembunyikan password"><i class="bi bi-eye" aria-hidden="true"></i></button>
                             </div>
                         </div>
                     </div>
@@ -269,7 +277,7 @@ function sanitizeOutput($data) {
             <div class="modal-content bg-dark">
                 <div class="modal-header border-secondary">
                     <h5 class="modal-title"><i class="bi bi-terminal"></i> Script MikroTik</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body" id="scriptContent">
                     <div class="text-center py-4"><div class="spinner-border" role="status"></div></div>
@@ -301,7 +309,7 @@ function sanitizeOutput($data) {
             container.insertAdjacentHTML('beforeend', `
                 <div class="alert alert-${type} alert-dismissible fade show" id="${id}" role="alert">
                     ${escapeHtml(message)}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
                 </div>`);
             setTimeout(() => {
                 const el = document.getElementById(id);
@@ -406,31 +414,35 @@ function sanitizeOutput($data) {
             body.innerHTML = clientState.tunnels.map(user => {
                 const disabled = isDisabled(user);
                 const online = clientState.activeNames.has(user.name);
+                const tunnelName = escapeHtml(user.name || '-');
+                const toggleLabel = disabled ? 'Aktifkan' : 'Nonaktifkan';
                 return `
                     <tr>
-                        <td><strong>${escapeHtml(user.name || '-')}</strong></td>
-                        <td><span class="badge bg-secondary">${escapeHtml((user.service || 'any').toUpperCase())}</span></td>
-                        <td>${escapeHtml(user['remote-address'] || '-')}</td>
-                        <td>
+                        <td data-label="Username"><strong>${tunnelName}</strong></td>
+                        <td data-label="Service"><span class="badge bg-secondary">${escapeHtml((user.service || 'any').toUpperCase())}</span></td>
+                        <td data-label="IP Tunnel">${escapeHtml(user['remote-address'] || '-')}</td>
+                        <td data-label="Status">
                             ${disabled ? '<span class="badge bg-secondary">Disabled</span>' : '<span class="badge bg-success">Enabled</span>'}
                             ${online ? '<span class="badge bg-info text-dark ms-1">Online</span>' : '<span class="badge bg-dark border border-secondary ms-1">Offline</span>'}
                         </td>
-                        <td>
-                            <button class="btn btn-sm btn-outline-success" onclick="openScriptModal('${user['.id']}')" title="Script MikroTik">
-                                <i class="bi bi-terminal"></i> Script
-                            </button>
-                            <button class="btn btn-sm btn-outline-info" onclick="openPortsModal('${user['.id']}')" title="Port Forwarding">
-                                <i class="bi bi-diagram-3"></i> Port
-                            </button>
-                            <button class="btn btn-sm btn-outline-warning" onclick="openPasswordModal('${user['.id']}')" title="Ubah Password">
-                                <i class="bi bi-key"></i>
-                            </button>
-                            <button class="btn btn-sm ${disabled ? 'btn-outline-success' : 'btn-outline-warning'}" onclick="toggleTunnel('${user['.id']}')" title="${disabled ? 'Aktifkan' : 'Nonaktifkan'}">
-                                <i class="bi bi-${disabled ? 'unlock' : 'lock'}"></i>
-                            </button>
-                            <button class="btn btn-sm btn-outline-danger" onclick="deleteTunnel('${user['.id']}')" title="Hapus Tunnel">
-                                <i class="bi bi-trash"></i>
-                            </button>
+                        <td class="cell-actions" data-label="Aksi">
+                            <div class="table-actions">
+                                <button class="btn btn-sm btn-outline-success" onclick="openScriptModal('${user['.id']}')" title="Script MikroTik" aria-label="Script MikroTik ${tunnelName}">
+                                    <i class="bi bi-terminal" aria-hidden="true"></i> Script
+                                </button>
+                                <button class="btn btn-sm btn-outline-info" onclick="openPortsModal('${user['.id']}')" title="Port Forwarding" aria-label="Port forwarding ${tunnelName}">
+                                    <i class="bi bi-diagram-3" aria-hidden="true"></i> Port
+                                </button>
+                                <button class="btn btn-sm btn-outline-warning" onclick="openPasswordModal('${user['.id']}')" title="Ubah Password" aria-label="Ubah password ${tunnelName}">
+                                    <i class="bi bi-key" aria-hidden="true"></i>
+                                </button>
+                                <button class="btn btn-sm ${disabled ? 'btn-outline-success' : 'btn-outline-warning'}" onclick="toggleTunnel('${user['.id']}')" title="${toggleLabel}" aria-label="${toggleLabel} ${tunnelName}">
+                                    <i class="bi bi-${disabled ? 'unlock' : 'lock'}" aria-hidden="true"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteTunnel('${user['.id']}')" title="Hapus Tunnel" aria-label="Hapus tunnel ${tunnelName}">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>`;
             }).join('');
@@ -553,17 +565,15 @@ ${serviceConfig[service] || serviceConfig.l2tp}`;
                         <div class="col-md-4"><div class="text-muted small">IP Tunnel</div><div class="port-box">${escapeHtml(user['remote-address'] || '-')}</div></div>
                         <div class="col-md-4"><div class="text-muted small">Server</div><div class="port-box">${escapeHtml(serverIP)}</div></div>
                     </div>
-                    <label class="form-label"><strong>Script untuk MikroTik</strong></label>
-                    <div class="position-relative">
-                        <textarea class="form-control bg-dark text-light" id="mikrotikConfigText" readonly rows="4"
-                                  style="font-family: monospace; resize: none; overflow-y: auto; padding-right: 3rem;">${escapeHtml(config)}</textarea>
-                        <button type="button" class="btn btn-outline-success btn-sm position-absolute"
-                                style="top: 10px; right: 10px; z-index: 10;"
-                                onclick="copyScript()" title="Copy to Clipboard">
-                            <i class="bi bi-clipboard"></i>
+                    <label class="form-label" for="mikrotikConfigText"><strong>Script untuk MikroTik</strong></label>
+                    <textarea class="form-control bg-dark text-light" id="mikrotikConfigText" readonly rows="4"
+                              style="font-family: monospace; resize: none; overflow-y: auto;">${escapeHtml(config)}</textarea>
+                    <div class="table-actions mt-2">
+                        <button type="button" class="btn btn-outline-success btn-sm" onclick="copyScript()">
+                            <i class="bi bi-clipboard" aria-hidden="true"></i> Copy Script
                         </button>
                     </div>
-                    <small class="text-muted">Copy script ini dan tempel di terminal MikroTik untuk membuat koneksi ke server.</small>`;
+                    <small class="text-muted d-block mt-2">Copy script ini dan tempel di terminal MikroTik untuk membuat koneksi ke server.</small>`;
             } catch (error) {
                 document.getElementById('scriptContent').innerHTML =
                     `<div class="alert alert-danger mb-0">${escapeHtml(error.message)}</div>`;
@@ -627,13 +637,15 @@ ${serviceConfig[service] || serviceConfig.l2tp}`;
 
                 const rows = natRules.length ? natRules.map((nat, index) => `
                     <tr>
-                        <td><span class="port-box">${escapeHtml(serverIp)}:${escapeHtml(nat['dst-port'] || '-')}</span></td>
-                        <td>${escapeHtml(nat['to-ports'] || '-')}</td>
-                        <td>${escapeHtml((nat.protocol || 'tcp').toUpperCase())}</td>
-                        <td class="text-end">
-                            <button class="btn btn-sm btn-outline-danger" onclick="deletePort(${index})" title="Hapus aturan port">
-                                <i class="bi bi-trash"></i>
-                            </button>
+                        <td data-label="Port Publik"><span class="port-box">${escapeHtml(serverIp)}:${escapeHtml(nat['dst-port'] || '-')}</span></td>
+                        <td data-label="Port Internal">${escapeHtml(nat['to-ports'] || '-')}</td>
+                        <td data-label="Protokol">${escapeHtml((nat.protocol || 'tcp').toUpperCase())}</td>
+                        <td class="cell-actions text-end" data-label="Aksi">
+                            <div class="table-actions">
+                                <button class="btn btn-sm btn-outline-danger" onclick="deletePort(${index})" title="Hapus aturan port" aria-label="Hapus aturan port ${escapeHtml(nat['dst-port'] || '')}">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>`).join('') : '<tr><td colspan="4" class="text-center text-muted py-3">Belum ada port forwarding</td></tr>';
 
@@ -644,7 +656,7 @@ ${serviceConfig[service] || serviceConfig.l2tp}`;
                         </div>
                         <div class="text-muted small">IP Tunnel: ${escapeHtml(user['remote-address'] || '-')} · Server: ${escapeHtml(serverIp || '-')}</div>
                     </div>
-                    <div class="table-responsive mb-3">
+                    <div class="table-responsive table-cards mb-3">
                         <table class="table table-dark table-sm align-middle mb-0">
                             <thead>
                                 <tr>

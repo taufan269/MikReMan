@@ -107,8 +107,8 @@ $csrf_token = generateCSRFToken();
                 </div>
                 
                 <!-- Mobile menu toggle -->
-                <button class="btn btn-outline-secondary d-md-none mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarNav" aria-expanded="false">
-                    <i class="bi bi-list"></i> Menu
+                <button class="btn btn-outline-secondary d-md-none mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarNav" aria-expanded="false" aria-controls="sidebarNav">
+                    <i class="bi bi-list" aria-hidden="true"></i> Menu
                 </button>
                 
                 <nav class="sidebar-nav collapse d-md-block" id="sidebarNav">
@@ -220,8 +220,8 @@ $csrf_token = generateCSRFToken();
                                             <label for="mt_password" class="form-label">Password</label>
                                             <div class="input-group">
                                                 <input type="password" class="form-control" id="mt_password" name="password" placeholder="Password" autocomplete="current-password" maxlength="255">
-                                                <button class="btn btn-outline-secondary" type="button" id="toggleMtPassword" onclick="toggleMikrotikPasswordVisibility()">
-                                                    <i class="bi bi-eye"></i>
+                                                <button class="btn btn-outline-secondary" type="button" id="toggleMtPassword" onclick="toggleMikrotikPasswordVisibility()" aria-label="Show or hide MikroTik password">
+                                                    <i class="bi bi-eye" aria-hidden="true"></i>
                                                 </button>
                                             </div>
                                         </div>
@@ -297,8 +297,8 @@ $csrf_token = generateCSRFToken();
                                         <label for="auth_password" class="form-label">Password</label>
                                         <div class="input-group">
                                             <input type="password" class="form-control" id="auth_password" name="password" placeholder="" autocomplete="new-password" maxlength="255">
-                                            <button class="btn btn-outline-secondary" type="button" id="toggleAuthPassword" onclick="togglePasswordVisibility()">
-                                                <i class="bi bi-eye"></i>
+                                            <button class="btn btn-outline-secondary" type="button" id="toggleAuthPassword" onclick="togglePasswordVisibility()" aria-label="Show or hide login password">
+                                                <i class="bi bi-eye" aria-hidden="true"></i>
                                             </button>
                                         </div>
                                     </div>
@@ -334,8 +334,8 @@ $csrf_token = generateCSRFToken();
                                         <label for="bot_token" class="form-label">Bot Token</label>
                                         <div class="input-group">
                                             <input type="password" class="form-control" id="bot_token" name="bot_token" placeholder="123456789:ABC-DEF1234ghIkl-zyx57W2v1u123ew11" autocomplete="off" maxlength="500">
-                                            <button class="btn btn-outline-secondary" type="button" id="toggleBotToken">
-                                                <i class="bi bi-eye"></i>
+                                            <button class="btn btn-outline-secondary" type="button" id="toggleBotToken" aria-label="Show or hide bot token">
+                                                <i class="bi bi-eye" aria-hidden="true"></i>
                                             </button>
                                         </div>
                                     </div>

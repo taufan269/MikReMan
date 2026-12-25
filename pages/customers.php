@@ -53,8 +53,8 @@ function sanitizeOutput($data, $context = 'html') {
                     </div>
                 </div>
 
-                <button class="btn btn-outline-secondary d-md-none mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarNav" aria-expanded="false">
-                    <i class="bi bi-list"></i> Menu
+                <button class="btn btn-outline-secondary d-md-none mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarNav" aria-expanded="false" aria-controls="sidebarNav">
+                    <i class="bi bi-list" aria-hidden="true"></i> Menu
                 </button>
 
                 <nav class="sidebar-nav collapse d-md-block" id="sidebarNav">
@@ -128,7 +128,7 @@ function sanitizeOutput($data, $context = 'html') {
                         </button>
                     </div>
                     <div class="card-body">
-                        <div class="table-responsive">
+                        <div class="table-responsive table-cards">
                             <table class="table table-hover align-middle mb-0">
                                 <thead>
                                     <tr>
@@ -137,7 +137,7 @@ function sanitizeOutput($data, $context = 'html') {
                                         <th>Kuota Tunnel</th>
                                         <th>Status</th>
                                         <th>Dibuat</th>
-                                        <th style="width: 220px;">Aksi</th>
+                                        <th>Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody id="customers-body">
@@ -158,7 +158,7 @@ function sanitizeOutput($data, $context = 'html') {
                 <form id="customerForm">
                     <div class="modal-header">
                         <h5 class="modal-title" id="customerModalTitle">Tambah Pelanggan</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
                     <div class="modal-body">
                         <input type="hidden" id="customerMode" value="create">
@@ -200,10 +200,10 @@ function sanitizeOutput($data, $context = 'html') {
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Atur Pemilik Tunnel</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="table-responsive">
+                    <div class="table-responsive table-cards">
                         <table class="table table-sm align-middle mb-0">
                             <thead>
                                 <tr>
@@ -211,7 +211,7 @@ function sanitizeOutput($data, $context = 'html') {
                                     <th>Service</th>
                                     <th>IP</th>
                                     <th>Pemilik</th>
-                                    <th></th>
+                                    <th>Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="tunnels-body">
@@ -239,7 +239,7 @@ function sanitizeOutput($data, $context = 'html') {
             container.innerHTML = `
                 <div class="alert alert-${type} alert-dismissible fade show" role="alert">
                     ${escapeHtml(message)}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
                 </div>`;
             setTimeout(() => { container.innerHTML = ''; }, 5000);
         }
@@ -278,15 +278,17 @@ function sanitizeOutput($data, $context = 'html') {
             }
             body.innerHTML = customers.map(c => `
                 <tr>
-                    <td><strong>${escapeHtml(c.username)}</strong></td>
-                    <td>${escapeHtml(c.name || '-')}</td>
-                    <td>${c.used_tunnels} / ${c.max_tunnels}</td>
-                    <td>${c.active ? '<span class="badge bg-success">Aktif</span>' : '<span class="badge bg-secondary">Nonaktif</span>'}</td>
-                    <td>${escapeHtml(c.created_at || '-')}</td>
-                    <td>
-                        <button class="btn btn-sm btn-outline-primary" onclick="openEditModal('${escapeHtml(c.username)}')"><i class="bi bi-pencil"></i> Edit</button>
-                        <button class="btn btn-sm btn-outline-info" onclick="openTunnelModal()"><i class="bi bi-hdd-network"></i> Tunnel</button>
-                        <button class="btn btn-sm btn-outline-danger" onclick="deleteCustomer('${escapeHtml(c.username)}')"><i class="bi bi-trash"></i></button>
+                    <td data-label="Username"><strong>${escapeHtml(c.username)}</strong></td>
+                    <td data-label="Nama">${escapeHtml(c.name || '-')}</td>
+                    <td data-label="Kuota Tunnel">${c.used_tunnels} / ${c.max_tunnels}</td>
+                    <td data-label="Status">${c.active ? '<span class="badge bg-success">Aktif</span>' : '<span class="badge bg-secondary">Nonaktif</span>'}</td>
+                    <td data-label="Dibuat">${escapeHtml(c.created_at || '-')}</td>
+                    <td class="cell-actions" data-label="Aksi">
+                        <div class="table-actions">
+                            <button class="btn btn-sm btn-outline-primary" onclick="openEditModal('${escapeHtml(c.username)}')" aria-label="Edit pelanggan ${escapeHtml(c.username)}"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</button>
+                            <button class="btn btn-sm btn-outline-info" onclick="openTunnelModal()" aria-label="Atur tunnel pelanggan ${escapeHtml(c.username)}"><i class="bi bi-hdd-network" aria-hidden="true"></i> Tunnel</button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteCustomer('${escapeHtml(c.username)}')" title="Hapus pelanggan" aria-label="Hapus pelanggan ${escapeHtml(c.username)}"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                        </div>
                     </td>
                 </tr>`).join('');
         }
@@ -375,11 +377,15 @@ function sanitizeOutput($data, $context = 'html') {
                     ).join('');
                     return `
                         <tr>
-                            <td><strong>${escapeHtml(t.name)}</strong></td>
-                            <td>${escapeHtml((t.service || '').toUpperCase() || '-')}</td>
-                            <td>${escapeHtml(t.remote_address || '-')}</td>
-                            <td><select class="form-select form-select-sm" id="owner-${index}">${options}</select></td>
-                            <td class="text-end"><button class="btn btn-sm btn-primary" onclick="saveTunnelOwner(${index})">Simpan</button></td>
+                            <td data-label="Tunnel"><strong>${escapeHtml(t.name)}</strong></td>
+                            <td data-label="Service">${escapeHtml((t.service || '').toUpperCase() || '-')}</td>
+                            <td data-label="IP">${escapeHtml(t.remote_address || '-')}</td>
+                            <td data-label="Pemilik"><select class="form-select form-select-sm" id="owner-${index}" aria-label="Pemilik tunnel ${escapeHtml(t.name)}">${options}</select></td>
+                            <td class="cell-actions text-end" data-label="Aksi">
+                                <div class="table-actions">
+                                    <button class="btn btn-sm btn-primary" onclick="saveTunnelOwner(${index})" aria-label="Simpan pemilik tunnel ${escapeHtml(t.name)}">Simpan</button>
+                                </div>
+                            </td>
                         </tr>`;
                 }).join('');
             } catch (error) {

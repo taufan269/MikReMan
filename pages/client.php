@@ -263,6 +263,21 @@ function sanitizeOutput($data) {
         </div>
     </div>
 
+    <!-- Script MikroTik -->
+    <div class="modal fade" id="scriptModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content bg-dark">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="bi bi-terminal"></i> Script MikroTik</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="scriptContent">
+                    <div class="text-center py-4"><div class="spinner-border" role="status"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         const clientState = {
@@ -401,6 +416,9 @@ function sanitizeOutput($data) {
                             ${online ? '<span class="badge bg-info text-dark ms-1">Online</span>' : '<span class="badge bg-dark border border-secondary ms-1">Offline</span>'}
                         </td>
                         <td>
+                            <button class="btn btn-sm btn-outline-success" onclick="openScriptModal('${user['.id']}')" title="Script MikroTik">
+                                <i class="bi bi-terminal"></i> Script
+                            </button>
                             <button class="btn btn-sm btn-outline-info" onclick="openPortsModal('${user['.id']}')" title="Port Forwarding">
                                 <i class="bi bi-diagram-3"></i> Port
                             </button>
@@ -496,6 +514,74 @@ function sanitizeOutput($data) {
                 await loadTunnels();
             } catch (error) {
                 showAlert(error.message, 'danger');
+            }
+        }
+
+        function generateMikroTikConfig(user, password, serverIP = '[ip_mikrotik_server]') {
+            const username = user.name || '[username]';
+            const service = (user.service || 'l2tp').toLowerCase();
+            const userPassword = password && password !== '••••••••' ? password : '[password]';
+
+            const serviceConfig = {
+                l2tp: `/interface l2tp-client add connect-to=${serverIP} disabled=no name=l2tp-VPN-Remote profile="VPN-Remote" password=${userPassword} user=${username} ;`,
+                pptp: `/interface pptp-client add connect-to=${serverIP} disabled=no name=pptp-VPN-Remote profile="VPN-Remote" password=${userPassword} user=${username} ;`,
+                sstp: `/interface sstp-client add connect-to=${serverIP} disabled=no name=sstp-VPN-Remote profile="VPN-Remote" password=${userPassword} user=${username} ;`
+            };
+
+            return `/ppp profile add name="VPN-Remote";
+${serviceConfig[service] || serviceConfig.l2tp}`;
+        }
+
+        async function openScriptModal(userId) {
+            document.getElementById('scriptContent').innerHTML =
+                '<div class="text-center py-4"><div class="spinner-border" role="status"></div></div>';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('scriptModal')).show();
+
+            try {
+                const result = await api('get_user_details', { user_id: userId }, 'POST');
+                const data = result.data || {};
+                const user = data.user || {};
+                const serverIP = data.server_ip || '[ip_mikrotik_server]';
+                const password = user.password || '';
+                const config = generateMikroTikConfig(user, password, serverIP);
+
+                document.getElementById('scriptContent').innerHTML = `
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6"><div class="text-muted small">Username</div><div class="port-box">${escapeHtml(user.name || '-')}</div></div>
+                        <div class="col-md-6"><div class="text-muted small">Password</div><div class="port-box">${escapeHtml(password || '-')}</div></div>
+                        <div class="col-md-4"><div class="text-muted small">Service</div><div class="port-box">${escapeHtml((user.service || 'any').toUpperCase())}</div></div>
+                        <div class="col-md-4"><div class="text-muted small">IP Tunnel</div><div class="port-box">${escapeHtml(user['remote-address'] || '-')}</div></div>
+                        <div class="col-md-4"><div class="text-muted small">Server</div><div class="port-box">${escapeHtml(serverIP)}</div></div>
+                    </div>
+                    <label class="form-label"><strong>Script untuk MikroTik</strong></label>
+                    <div class="position-relative">
+                        <textarea class="form-control bg-dark text-light" id="mikrotikConfigText" readonly rows="4"
+                                  style="font-family: monospace; resize: none; overflow-y: auto; padding-right: 3rem;">${escapeHtml(config)}</textarea>
+                        <button type="button" class="btn btn-outline-success btn-sm position-absolute"
+                                style="top: 10px; right: 10px; z-index: 10;"
+                                onclick="copyScript()" title="Copy to Clipboard">
+                            <i class="bi bi-clipboard"></i>
+                        </button>
+                    </div>
+                    <small class="text-muted">Copy script ini dan tempel di terminal MikroTik untuk membuat koneksi ke server.</small>`;
+            } catch (error) {
+                document.getElementById('scriptContent').innerHTML =
+                    `<div class="alert alert-danger mb-0">${escapeHtml(error.message)}</div>`;
+            }
+        }
+
+        function copyScript() {
+            const element = document.getElementById('mikrotikConfigText');
+            if (!element) return;
+            element.select();
+            element.setSelectionRange(0, 99999);
+            const done = () => showAlert('Script berhasil di-copy!');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(element.value).then(done).catch(() => {
+                    try { document.execCommand('copy'); done(); } catch (e) { showAlert('Gagal copy, salin manual.', 'warning'); }
+                });
+            } else {
+                try { document.execCommand('copy'); done(); } catch (e) { showAlert('Gagal copy, salin manual.', 'warning'); }
             }
         }
 

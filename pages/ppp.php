@@ -762,6 +762,13 @@ function sanitizeOutput($data, $context = 'html') {
                                 </div>
                                 <small class="text-muted">Leave empty to use default ports: 8291, 8728</small>
                             </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="userPublicPorts" name="public_ports" placeholder=" ">
+                                    <label for="userPublicPorts">Port Publik (opsional)</label>
+                                </div>
+                                <small class="text-muted">Kosongkan untuk acak. Jika diisi, jumlahnya sama dengan port internal, urut sesuai kolom Ports, mis. <code>8291,8728</code>.</small>
+                            </div>
                             <div class="col-12">
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" id="createNatRule" checked>
@@ -929,6 +936,13 @@ function sanitizeOutput($data, $context = 'html') {
                 if (editUserForm) {
                     editUserForm.addEventListener('submit', (e) => this.handleEditUser(e));
                 }
+
+                // Delegated submit for the add-NAT-port forms inside expanded NAT rows
+                document.addEventListener('submit', (e) => {
+                    if (e.target && e.target.classList && e.target.classList.contains('nat-add-form')) {
+                        this.handleAddNatPort(e);
+                    }
+                });
                 
                 // Service change event for auto IP assignment
                 const userService = document.getElementById('userService');
@@ -1604,6 +1618,23 @@ function sanitizeOutput($data, $context = 'html') {
                         return;
                     }
                 }
+
+                // Validate custom public ports when admin filled them in
+                if (userData.public_ports && userData.public_ports.trim()) {
+                    const internal = (userData.ports && userData.ports.trim())
+                        ? userData.ports.split(',').map(p => p.trim()).filter(p => p)
+                        : ['8291', '8728'];
+                    const publics = userData.public_ports.split(',').map(p => p.trim());
+                    if (publics.length !== internal.length) {
+                        this.showAlert('Jumlah port publik harus sama dengan jumlah port internal (' + internal.length + ').', 'danger');
+                        return;
+                    }
+                    const invalidPublic = publics.filter(p => p !== '' && (!/^\d{1,5}$/.test(p) || p < 1 || p > 65535));
+                    if (invalidPublic.length > 0) {
+                        this.showAlert('Port publik tidak valid: ' + invalidPublic.join(', '), 'danger');
+                        return;
+                    }
+                }
                 
                 try {
                     this.showLoading();
@@ -1973,6 +2004,27 @@ function sanitizeOutput($data, $context = 'html') {
                             `;
                         }
 
+                        natContent += `
+                            <form class="nat-add-form row g-2 align-items-end mt-3" data-user-id="${userId}">
+                                <div class="col-md-4">
+                                    <label class="form-label mb-1" for="natPorts-${userId}">Port Internal</label>
+                                    <input type="text" class="form-control form-control-sm" id="natPorts-${userId}" name="ports" placeholder="80 atau 80,443" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label mb-1" for="natPublicPorts-${userId}">Port Publik (opsional)</label>
+                                    <input type="text" class="form-control form-control-sm" id="natPublicPorts-${userId}" name="public_ports" placeholder="Kosongkan = acak">
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="submit" class="btn btn-sm btn-success w-100">
+                                        <i class="bi bi-plus-circle" aria-hidden="true"></i> Tambah Port
+                                    </button>
+                                </div>
+                                <div class="col-12">
+                                    <small class="text-muted">Port publik diisi sesuai urutan port internal (mis. internal <code>80,443</code> publik <code>8080,8443</code>). Kosongkan untuk acak.</small>
+                                </div>
+                            </form>
+                        `;
+
                         // Cache the content and display it
                         this.natCache.set(userId, natContent);
                         container.innerHTML = natContent;
@@ -1981,6 +2033,37 @@ function sanitizeOutput($data, $context = 'html') {
                     }
                 } catch (error) {
                     container.innerHTML = `<p class="text-danger mb-0">Error loading NAT rules: ${error.message}</p>`;
+                }
+            }
+
+            async handleAddNatPort(e) {
+                e.preventDefault();
+                const form = e.target;
+                const userId = form.dataset.userId;
+                const ports = form.querySelector('[name="ports"]').value.trim();
+                const publicPorts = form.querySelector('[name="public_ports"]').value.trim();
+                if (!ports) return;
+
+                try {
+                    this.showLoading();
+                    const payload = { user_id: userId, ports };
+                    if (publicPorts) payload.public_ports = publicPorts;
+                    const res = await this.fetchAPI('add_nat_port', payload, 'POST');
+                    this.showAlert(res.message || 'Aturan port ditambahkan', res.success ? 'success' : 'danger');
+
+                    this.natCache.delete(userId);
+                    if (this.openNATRows.has(userId)) {
+                        const row = document.getElementById(`nat-row-${userId}`);
+                        const container = row ? row.querySelector('.nat-details-container') : null;
+                        if (container) {
+                            container.innerHTML = '<div class="spinner-border spinner-border-sm" role="status"></div><span class="ms-2">Loading NAT rules...</span>';
+                        }
+                        await this.loadNATRules('', userId);
+                    }
+                } catch (error) {
+                    this.showAlert('Error adding port: ' + error.message, 'danger');
+                } finally {
+                    this.hideLoading();
                 }
             }
 

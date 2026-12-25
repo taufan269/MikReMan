@@ -1131,7 +1131,47 @@ function addPPPUser($input) {
                 // Continue without remote-address - let MikroTik handle it
             }
         }
-        
+
+        // Resolve NAT ports and optional admin-chosen public ports before creating the user
+        $nat_ports = [];
+        $custom_public = null;
+        if (isset($input['createNatRule']) && !empty($user_data['remote-address'] ?? $input['remote_address'] ?? null)) {
+            if (empty($input['ports'])) {
+                $nat_ports = ['8291', '8728'];
+            } else {
+                $nat_ports = array_values(array_filter(array_map('trim', explode(',', (string)$input['ports'])), 'strlen'));
+            }
+
+            if (isAdmin() && trim((string)($input['public_ports'] ?? '')) !== '' && !empty($nat_ports)) {
+                $custom_public = parseCustomPublicPorts($input['public_ports'], $nat_ports);
+                $used_public = getUsedPublicPorts($mikrotik);
+                foreach ($custom_public as $internal => $public) {
+                    if ($public !== null && isset($used_public[$public])) {
+                        throw new Exception('Port publik ' . $public . ' sudah dipakai aturan NAT lain');
+                    }
+                }
+            }
+        }
+
+        $reserved_public = [];
+        $pick_public_port = function($internal) use ($custom_public, $mikrotik, &$reserved_public) {
+            $internal = (string)$internal;
+            if ($custom_public !== null && !empty($custom_public[$internal])) {
+                $reserved_public[$custom_public[$internal]] = true;
+                return $custom_public[$internal];
+            }
+            for ($i = 0; $i < 20; $i++) {
+                try {
+                    $port = generateRandomPort($mikrotik);
+                } catch (Exception $e) {
+                    $port = rand(1000, 9999);
+                }
+                if (!isset($reserved_public[$port])) break;
+            }
+            $reserved_public[$port] = true;
+            return $port;
+        };
+
         // Create PPP user
         $result = $mikrotik->addPPPSecret($user_data);
         
@@ -1152,13 +1192,7 @@ function addPPPUser($input) {
         if (isset($input['createNatRule']) && !empty($remote_address)) {
             
             // If no ports specified, use default ports 8291 and 8728
-            if (empty($input['ports'])) {
-                $ports = ['8291', '8728'];
-            } else {
-                $ports = explode(',', $input['ports']);
-                $ports = array_map('trim', $ports);
-                $ports = array_filter($ports);
-            }
+            $ports = $nat_ports;
             
             // Check if createMultipleNat is enabled
             $createMultipleNat = isset($input['createMultipleNat']) && $input['createMultipleNat'];
@@ -1171,12 +1205,8 @@ function addPPPUser($input) {
                         continue; // Skip invalid ports
                     }
                     
-                    // Generate random external port for each internal port
-                    try {
-                        $external_port = generateRandomPort($mikrotik);
-                    } catch (Exception $e) {
-                        $external_port = rand(1000, 9999); // Fallback
-                    }
+                    // External port: admin-chosen if given, otherwise random
+                    $external_port = $pick_public_port($port);
                     
                     $nat_data = [
                         'chain' => 'dstnat',
@@ -1225,11 +1255,7 @@ function addPPPUser($input) {
                     // Single port - create one rule
                     $port = $ports[0];
                     if (is_numeric($port) && $port >= 1 && $port <= 65535) {
-                        try {
-                            $external_port = generateRandomPort($mikrotik);
-                        } catch (Exception $e) {
-                            $external_port = rand(1000, 9999);
-                        }
+                        $external_port = $pick_public_port($port);
                         
                         $nat_data = [
                             'chain' => 'dstnat',
@@ -1269,11 +1295,7 @@ function addPPPUser($input) {
                             continue;
                         }
                         
-                        try {
-                            $external_port = generateRandomPort($mikrotik);
-                        } catch (Exception $e) {
-                            $external_port = rand(1000, 9999);
-                        }
+                        $external_port = $pick_public_port($port);
                         
                         $nat_data = [
                             'chain' => 'dstnat',
@@ -2181,10 +2203,25 @@ function addNATPort($input) {
             }
         }
 
+        $custom_public = null;
+        if (isAdmin() && trim((string)($input['public_ports'] ?? '')) !== '') {
+            $custom_public = parseCustomPublicPorts($input['public_ports'], $ports);
+        }
+
         $existing = [];
         foreach ((array)$mikrotik->getFirewallNATByIP($remote_address) as $nat) {
             if (($nat['to-ports'] ?? '') !== '') {
                 $existing[(string)$nat['to-ports']] = true;
+            }
+        }
+
+        $used_public = getUsedPublicPorts($mikrotik);
+
+        if ($custom_public !== null) {
+            foreach ($custom_public as $public) {
+                if ($public !== null && isset($used_public[$public])) {
+                    throw new Exception('Port publik ' . $public . ' sudah dipakai aturan NAT lain');
+                }
             }
         }
 
@@ -2195,7 +2232,18 @@ function addNATPort($input) {
                 continue;
             }
 
-            $external_port = generateRandomPort($mikrotik);
+            $requested_public = ($custom_public !== null) ? ($custom_public[(string)$port] ?? null) : null;
+            if ($requested_public !== null) {
+                $external_port = $requested_public;
+            } else {
+                try {
+                    $external_port = generateRandomPort($mikrotik);
+                } catch (Exception $e) {
+                    $external_port = rand(1000, 9999);
+                }
+            }
+            $used_public[(string)$external_port] = (string)$external_port;
+
             $nat_data = [
                 'chain' => 'dstnat',
                 'action' => 'dst-nat',
@@ -2293,6 +2341,69 @@ function deleteNATPort($input) {
         if (ob_get_level() > 0) ob_clean();
         echo json_encode(['success' => false, 'message' => $e->getMessage()]);
     }
+}
+
+/**
+ * Kumpulkan daftar dst-port yang sudah dipakai aturan NAT.
+ */
+function getUsedPublicPorts($mikrotik) {
+    $used = [];
+    foreach ((array)$mikrotik->getFirewallNAT() as $nat) {
+        $dst = (string)($nat['dst-port'] ?? '');
+        if ($dst === '') continue;
+        $used[$dst] = $dst;
+        if (preg_match('/^(\d+)-(\d+)$/', $dst, $m)) {
+            $a = (int)$m[1];
+            $b = (int)$m[2];
+            if ($a <= $b && ($b - $a) <= 65535) {
+                for ($i = $a; $i <= $b; $i++) {
+                    $used[(string)$i] = (string)$i;
+                }
+            }
+        }
+    }
+    return $used;
+}
+
+/**
+ * Validasi input port publik dari admin. Kosong berarti acak (null).
+ * Mengembalikan array [internal_port => public_port|null], atau null jika semua acak.
+ */
+function parseCustomPublicPorts($raw, $internal_ports) {
+    $raw = trim((string)$raw);
+    if ($raw === '') return null;
+
+    $internal_ports = array_values(array_map('strval', $internal_ports));
+    if (count(array_unique($internal_ports)) !== count($internal_ports)) {
+        throw new Exception('Port internal duplikat');
+    }
+
+    $values = array_values(array_map('trim', explode(',', $raw)));
+    if (count($values) !== count($internal_ports)) {
+        throw new Exception('Jumlah port publik harus sama dengan jumlah port internal, atau kosongkan untuk acak');
+    }
+
+    $map = [];
+    $seen_public = [];
+    foreach ($internal_ports as $i => $internal) {
+        $value = $values[$i];
+        if ($value === '') {
+            $map[$internal] = null;
+            continue;
+        }
+        if (!ctype_digit($value) || (int)$value < 1 || (int)$value > 65535) {
+            throw new Exception('Port publik tidak valid: ' . $value);
+        }
+        $public = (string)(int)$value;
+        if (isset($seen_public[$public])) {
+            throw new Exception('Port publik duplikat: ' . $public);
+        }
+        $seen_public[$public] = true;
+        $map[$internal] = $public;
+    }
+
+    if (empty($seen_public)) return null;
+    return $map;
 }
 
 function generateRandomPort($mikrotik) {

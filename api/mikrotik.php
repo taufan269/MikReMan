@@ -75,12 +75,12 @@ if ($method === 'POST') {
 try {
     switch ($action) {
         case 'test_connection':
-            requireAuth(); // Need auth
+            requireAdmin();
             testConnection();
             break;
             
         case 'toggle_service':
-            requireAuth(); // Need auth
+            requireAdmin();
             if (empty($input)) {
                 throw new Exception('No input data provided for toggle_service');
             }
@@ -89,11 +89,12 @@ try {
             
             
         case 'send_backup':
-            requireAuth(); // Need auth
+            requireAdmin();
             sendBackup();
             break;
             
         case 'create_service_profile':
+            requireAdmin();
             if (empty($input)) {
                 throw new Exception('No input data provided for create_service_profile');
             }
@@ -101,42 +102,52 @@ try {
             break;
             
         case 'check_profiles_status':
+            requireAdmin();
             checkProfilesStatus();
             break;
             
         case 'check_nat_status':
+            requireAdmin();
             checkNATStatus();
             break;
             
         case 'create_nat_masquerade':
+            requireAdmin();
             createNATMasquerade();
             break;
             
         case 'system_resource':
+            requireAdmin();
             getSystemResource();
             break;
             
         case 'ppp_stats':
+            requireAdmin();
             getPPPStats();
             break;
             
         case 'ppp_logs':
+            requireAdmin();
             getPPPLogs();
             break;
             
         case 'get_ppp_users':
+            requireAuth();
             getPPPUsers();
             break;
             
         case 'get_ppp_profiles':
+            requireAdmin();
             getPPPProfiles();
             break;
 
         case 'get_ppp_active':
+            requireAuth();
             getPPPActive();
             break;
 
         case 'get_available_services':
+            requireAuth();
             getAvailableServices();
             break;
 
@@ -157,6 +168,7 @@ try {
             break;
             
         case 'edit_ppp_user':
+            requireAuth();
             if (empty($input)) {
                 throw new Exception('No input data provided for edit_ppp_user');
             }
@@ -164,6 +176,7 @@ try {
             break;
             
         case 'delete_ppp_user':
+            requireAuth();
             if (empty($input)) {
                 throw new Exception('No input data provided for delete_ppp_user');
             }
@@ -171,6 +184,7 @@ try {
             break;
             
         case 'toggle_ppp_user_status':
+            requireAuth();
             if (empty($input)) {
                 throw new Exception('No input data provided for toggle_ppp_user_status');
             }
@@ -178,6 +192,7 @@ try {
             break;
             
         case 'bulk_delete_ppp_users':
+            requireAdmin();
             if (empty($input)) {
                 throw new Exception('No input data provided for bulk_delete_ppp_users');
             }
@@ -185,6 +200,7 @@ try {
             break;
             
         case 'bulk_toggle_ppp_users':
+            requireAdmin();
             if (empty($input)) {
                 throw new Exception('No input data provided for bulk_toggle_ppp_users');
             }
@@ -200,15 +216,32 @@ try {
             break;
             
         case 'get_user_password':
+            requireAuth();
             if (empty($input)) {
                 throw new Exception('No input data provided for get_user_password');
             }
             getUserPassword($input);
             break;
+
+        case 'add_nat_port':
+            requireAuth();
+            if (empty($input)) {
+                throw new Exception('No input data provided for add_nat_port');
+            }
+            addNATPort($input);
+            break;
+
+        case 'delete_nat_port':
+            requireAuth();
+            if (empty($input)) {
+                throw new Exception('No input data provided for delete_nat_port');
+            }
+            deleteNATPort($input);
+            break;
             
             
         case 'simple_test':
-            // Simple test without dependencies
+            requireAuth();
             echo json_encode([
                 'success' => true,
                 'message' => 'Simple test working',
@@ -217,6 +250,7 @@ try {
             break;
             
         case 'get_available_ip':
+            requireAuth();
             if (empty($input)) {
                 throw new Exception('No input data provided for get_available_ip');
             }
@@ -224,12 +258,12 @@ try {
             break;
 
         case 'get_netwatch':
-            requireAuth();
+            requireAdmin();
             getNetwatch();
             break;
 
         case 'add_netwatch':
-            requireAuth();
+            requireAdmin();
             if (empty($input)) {
                 throw new Exception('No input data provided for add_netwatch');
             }
@@ -237,7 +271,7 @@ try {
             break;
 
         case 'delete_netwatch':
-            requireAuth();
+            requireAdmin();
             if (empty($input)) {
                 throw new Exception('No input data provided for delete_netwatch');
             }
@@ -264,6 +298,55 @@ try {
         'error_type' => get_class($e)
     ]);
     exit;
+}
+
+function currentActor() {
+    return $_SESSION['username'] ?? '';
+}
+
+function requireTunnelAccess($mikrotik, $user_id, &$user = null) {
+    $secrets = $mikrotik->getPPPSecrets();
+    $user = null;
+    foreach ((array)$secrets as $secret) {
+        if (($secret['.id'] ?? '') === $user_id) {
+            $user = $secret;
+            break;
+        }
+    }
+
+    if (!$user) {
+        throw new Exception('User not found');
+    }
+
+    if (!isAdmin()) {
+        $owner = getCustomerStore()->getTunnelOwner($user['name'] ?? '');
+        if ($owner !== currentActor()) {
+            throw new Exception('Access denied: tunnel bukan milik Anda');
+        }
+    }
+
+    return $user;
+}
+
+function getExistingOwnedTunnelNames($store, $mikrotik, $owner) {
+    $names = $store->getTunnelNamesByOwner($owner);
+    if (empty($names)) return [];
+
+    $secrets = $mikrotik->getPPPSecrets();
+    $existing = [];
+    foreach ((array)$secrets as $secret) {
+        if (isset($secret['name'])) $existing[$secret['name']] = true;
+    }
+
+    $result = [];
+    foreach ($names as $name) {
+        if (isset($existing[$name])) {
+            $result[] = $name;
+        } else {
+            $store->removeTunnel($name);
+        }
+    }
+    return $result;
 }
 
 function testConnection() {
@@ -688,8 +771,8 @@ function getPPPStats() {
         
     } catch (Exception $e) {
         
-        // If it's a connection error, return mock data
-        if (strpos($e->getMessage(), 'Cannot connect to MikroTik') !== false || strpos($e->getMessage(), 'cURL error') !== false) {
+        // If it's a connection error, return mock data (admin only)
+        if (isAdmin() && (strpos($e->getMessage(), 'Cannot connect to MikroTik') !== false || strpos($e->getMessage(), 'cURL error') !== false)) {
             echo json_encode([
                 'success' => true,
                 'data' => [
@@ -787,18 +870,40 @@ function getPPPUsers() {
         if (!is_array($users)) {
             $users = [];
         }
-        
+
+        $store = getCustomerStore();
+        $owners = $store->getTunnelOwners();
+        foreach ($users as &$u) {
+            $u['owner'] = $owners[$u['name'] ?? ''] ?? '';
+        }
+        unset($u);
+
+        if (!isAdmin()) {
+            $actor = currentActor();
+            $users = array_values(array_filter($users, function($u) use ($actor) {
+                return ($u['owner'] ?? '') === $actor;
+            }));
+        }
         
         $response = [
             'success' => true,
             'data' => $users
         ];
+
+        if (!isAdmin()) {
+            $customer = getCustomerStore()->getCustomer(currentActor());
+            $response['quota'] = [
+                'used' => count($users),
+                'max' => (int)($customer['max_tunnels'] ?? 0)
+            ];
+        }
+
         echo json_encode($response);
         
     } catch (Exception $e) {
                 
         // If it's a connection error, return mock data for development
-        if (strpos($e->getMessage(), 'Cannot connect to MikroTik') !== false || strpos($e->getMessage(), 'cURL error') !== false) {
+        if (isAdmin() && (strpos($e->getMessage(), 'Cannot connect to MikroTik') !== false || strpos($e->getMessage(), 'cURL error') !== false)) {
             echo json_encode([
                 'success' => true,
                 'data' => [
@@ -869,6 +974,13 @@ function getPPPActive() {
             $activeSessions = [];
         }
 
+        if (!isAdmin()) {
+            $owned = array_flip(getCustomerStore()->getTunnelNamesByOwner(currentActor()));
+            $activeSessions = array_values(array_filter($activeSessions, function($session) use ($owned) {
+                return isset($owned[$session['name'] ?? '']);
+            }));
+        }
+
         echo json_encode([
             'success' => true,
             'data' => $activeSessions
@@ -922,6 +1034,10 @@ function getNATByUser($input) {
         $mikrotik = new MikroTikAPI();
         $username = $input['username'];
 
+        if (!isAdmin() && getCustomerStore()->getTunnelOwner($username) !== currentActor()) {
+            throw new Exception('Access denied: tunnel bukan milik Anda');
+        }
+
         // Get NAT rules filtered by comment (username)
         $nat_rules = $mikrotik->getFirewallNATByComment($username);
 
@@ -955,6 +1071,29 @@ function addPPPUser($input) {
         foreach ($required_fields as $field) {
             if (empty($input[$field])) {
                 throw new Exception("Field '$field' is required");
+            }
+        }
+
+        $store = getCustomerStore();
+        if (isAdmin()) {
+            $owner = trim($input['owner'] ?? '');
+            if ($owner !== '' && !$store->getCustomer($owner)) {
+                throw new Exception('Pelanggan pemilik tidak ditemukan');
+            }
+        } else {
+            $owner = currentActor();
+        }
+
+        if ($owner !== '') {
+            $customer = $store->getCustomer($owner);
+            if (!$customer) {
+                throw new Exception('Pelanggan pemilik tidak ditemukan');
+            }
+            $used = count(getExistingOwnedTunnelNames($store, $mikrotik, $owner));
+            $limit = (int)($customer['max_tunnels'] ?? 0);
+            // shortcut: cek kuota tidak atomik; dua request bersamaan bisa sama-sama lolos, tambah lock kalau perlu.
+            if ($used >= $limit) {
+                throw new Exception("Kuota tunnel habis ($used/$limit). Hubungi admin untuk menambah kuota.");
             }
         }
         
@@ -998,6 +1137,10 @@ function addPPPUser($input) {
         
         if (!$result) {
             throw new Exception('Failed to create PPP user');
+        }
+
+        if ($owner !== '') {
+            $store->setTunnelOwner($input['name'], $owner);
         }
         
         // Create firewall NAT rules if requested and ports provided
@@ -1268,27 +1411,36 @@ function editPPPUser($input) {
         }
         
         $user_id = $input['user_id'];
+        $current = requireTunnelAccess($mikrotik, $user_id);
+        $old_name = $current['name'] ?? '';
         $update_data = [];
         
         // Add fields to update
-        if (!empty($input['name'])) {
-            $update_data['name'] = $input['name'];
-        }
-        
-        if (!empty($input['service'])) {
-            $update_data['service'] = $input['service'];
-        }
-        
-        if (isset($input['remote_address'])) {
-            if (empty($input['remote_address'])) {
-                $update_data['remote-address'] = '';
-            } else {
-                $update_data['remote-address'] = $input['remote_address'];
+        if (isAdmin()) {
+            if (!empty($input['name'])) {
+                $update_data['name'] = $input['name'];
             }
+            
+            if (!empty($input['service'])) {
+                $update_data['service'] = $input['service'];
+            }
+            
+            if (isset($input['remote_address'])) {
+                if (empty($input['remote_address'])) {
+                    $update_data['remote-address'] = '';
+                } else {
+                    $update_data['remote-address'] = $input['remote_address'];
+                }
+            }
+        }
+
+        // Pelanggan hanya boleh mengganti password tunnel miliknya.
+        if (!empty($input['password'])) {
+            $update_data['password'] = $input['password'];
         }
         
         if (empty($update_data)) {
-            throw new Exception('No data to update');
+            throw new Exception(isAdmin() ? 'No data to update' : 'Hanya password yang dapat diubah');
         }
         
         // Update PPP user
@@ -1296,6 +1448,10 @@ function editPPPUser($input) {
         
         if (!$result) {
             throw new Exception('Failed to update PPP user');
+        }
+
+        if (isAdmin() && !empty($update_data['name']) && $update_data['name'] !== $old_name) {
+            getCustomerStore()->renameTunnel($old_name, $update_data['name']);
         }
         
         echo json_encode([
@@ -1345,10 +1501,12 @@ function deletePPPUser($input) {
             
             $username = $user['name'] ?? '';
             $remote_address = $user['remote-address'] ?? '';
-            
-            
         } catch (Exception $e) {
             throw new Exception('PPP user not found: ' . $e->getMessage());
+        }
+
+        if (!isAdmin() && getCustomerStore()->getTunnelOwner($username) !== currentActor()) {
+            throw new Exception('Access denied: tunnel bukan milik Anda');
         }
         
         // STEP 1: Delete Netwatch entry FIRST
@@ -1399,6 +1557,8 @@ function deletePPPUser($input) {
         } catch (Exception $e) {
             throw new Exception('Failed to delete PPP user: ' . $e->getMessage());
         }
+
+        getCustomerStore()->removeTunnel($username);
 
         $message = 'PPP user deleted successfully';
         if ($nat_deleted > 0) {
@@ -1452,6 +1612,10 @@ function togglePPPUserStatus($input) {
         
         if (!$user) {
             throw new Exception('User not found');
+        }
+
+        if (!isAdmin() && getCustomerStore()->getTunnelOwner($user['name'] ?? '') !== currentActor()) {
+            throw new Exception('Access denied: tunnel bukan milik Anda');
         }
         
         // Check current disabled status
@@ -1572,6 +1736,7 @@ function bulkDeletePPPUsers($input) {
                 
                 if ($result) {
                     $deleted_count++;
+                    getCustomerStore()->removeTunnel($username);
                 } else {
                     $errors[] = "Failed to delete user: $username (ID: $user_id)";
                 }
@@ -1718,6 +1883,10 @@ function getUserDetails($input) {
         if (!$user) {
             throw new Exception('User not found');
         }
+
+        if (!isAdmin() && getCustomerStore()->getTunnelOwner($user['name'] ?? '') !== currentActor()) {
+            throw new Exception('Access denied: tunnel bukan milik Anda');
+        }
         
         // Get related NAT rules - search by remote-address (IP) instead of comment
         $nat_rules = [];
@@ -1758,8 +1927,8 @@ function getUserDetails($input) {
         
     } catch (Exception $e) {
         
-        // If it's a connection error, return mock data
-        if (strpos($e->getMessage(), 'Cannot connect to MikroTik') !== false || strpos($e->getMessage(), 'cURL error') !== false) {
+        // If it's a connection error, return mock data (admin only)
+        if (isAdmin() && (strpos($e->getMessage(), 'Cannot connect to MikroTik') !== false || strpos($e->getMessage(), 'cURL error') !== false)) {
             // Get server IP from config
             try {
                 $mikrotik_config = getConfig('mikrotik');
@@ -1820,6 +1989,10 @@ function getUserPassword($input) {
         if (!$user) {
             throw new Exception('User not found');
         }
+
+        if (!isAdmin() && getCustomerStore()->getTunnelOwner($user['name'] ?? '') !== currentActor()) {
+            throw new Exception('Access denied: tunnel bukan milik Anda');
+        }
         
         echo json_encode([
             'success' => true,
@@ -1830,8 +2003,8 @@ function getUserPassword($input) {
         
     } catch (Exception $e) {
         
-        // If it's a connection error, return mock data
-        if (strpos($e->getMessage(), 'Cannot connect to MikroTik') !== false || strpos($e->getMessage(), 'cURL error') !== false) {
+        // If it's a connection error, return mock data (admin only)
+        if (isAdmin() && (strpos($e->getMessage(), 'Cannot connect to MikroTik') !== false || strpos($e->getMessage(), 'cURL error') !== false)) {
             echo json_encode([
                 'success' => true,
                 'data' => [
@@ -1972,6 +2145,153 @@ function deleteNetwatch($input) {
             'success' => false,
             'message' => $e->getMessage()
         ]);
+    }
+}
+
+function addNATPort($input) {
+    try {
+        if (empty($input['user_id'])) {
+            throw new Exception('User ID is required');
+        }
+
+        $mikrotik = new MikroTikAPI();
+        $user = requireTunnelAccess($mikrotik, $input['user_id']);
+
+        $remote_address = $user['remote-address'] ?? '';
+        if (empty($remote_address)) {
+            throw new Exception('Tunnel belum memiliki IP (remote-address)');
+        }
+
+        $ports_raw = trim((string)($input['ports'] ?? ''));
+        if ($ports_raw === '') {
+            throw new Exception('Port internal wajib diisi');
+        }
+
+        $ports = array_values(array_unique(array_filter(array_map('trim', explode(',', $ports_raw)), 'strlen')));
+        if (empty($ports)) {
+            throw new Exception('Port internal wajib diisi');
+        }
+        if (count($ports) > 50) {
+            throw new Exception('Maksimal 50 port per permintaan');
+        }
+
+        foreach ($ports as $port) {
+            if (!ctype_digit((string)$port) || (int)$port < 1 || (int)$port > 65535) {
+                throw new Exception('Port tidak valid: ' . $port);
+            }
+        }
+
+        $existing = [];
+        foreach ((array)$mikrotik->getFirewallNATByIP($remote_address) as $nat) {
+            if (($nat['to-ports'] ?? '') !== '') {
+                $existing[(string)$nat['to-ports']] = true;
+            }
+        }
+
+        $nat_results = [];
+        foreach ($ports as $port) {
+            if (isset($existing[(string)$port])) {
+                $nat_results[] = ['internal_port' => $port, 'success' => false, 'error' => 'Port sudah punya aturan NAT'];
+                continue;
+            }
+
+            $external_port = generateRandomPort($mikrotik);
+            $nat_data = [
+                'chain' => 'dstnat',
+                'action' => 'dst-nat',
+                'protocol' => 'tcp',
+                'dst-port' => (string)$external_port,
+                'to-addresses' => $remote_address,
+                'to-ports' => (string)$port,
+                'comment' => $user['name'] ?? ''
+            ];
+
+            try {
+                $result = $mikrotik->addFirewallNAT($nat_data);
+                if ($result !== false && $result !== null) {
+                    $nat_results[] = ['external_port' => $external_port, 'internal_port' => $port, 'success' => true];
+                } else {
+                    $nat_results[] = ['external_port' => $external_port, 'internal_port' => $port, 'success' => false, 'error' => 'Gagal membuat NAT'];
+                }
+            } catch (Exception $e) {
+                $nat_results[] = ['external_port' => $external_port, 'internal_port' => $port, 'success' => false, 'error' => $e->getMessage()];
+            }
+        }
+
+        $ok = array_filter($nat_results, function($r) { return $r['success']; });
+        $failed = array_filter($nat_results, function($r) { return !$r['success']; });
+
+        $message = count($ok) > 0 ? count($ok) . ' aturan port dibuat' : 'Tidak ada aturan port yang dibuat';
+        if (!empty($failed)) {
+            $message .= '. Gagal: ' . implode('; ', array_map(function($r) {
+                return "Port {$r['internal_port']}: {$r['error']}";
+            }, $failed));
+        }
+
+        if (ob_get_level() > 0) ob_clean();
+        echo json_encode([
+            'success' => count($ok) > 0,
+            'message' => $message,
+            'nat_results' => $nat_results
+        ]);
+    } catch (Exception $e) {
+        if (ob_get_level() > 0) ob_clean();
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    }
+}
+
+function deleteNATPort($input) {
+    try {
+        if (empty($input['nat_id'])) {
+            throw new Exception('NAT ID is required');
+        }
+
+        $nat_id = $input['nat_id'];
+        $mikrotik = new MikroTikAPI();
+
+        $rule = null;
+        foreach ((array)$mikrotik->getFirewallNAT() as $nat) {
+            if (($nat['.id'] ?? '') === $nat_id) {
+                $rule = $nat;
+                break;
+            }
+        }
+
+        if (!$rule) {
+            throw new Exception('Aturan port tidak ditemukan');
+        }
+        if (($rule['chain'] ?? '') !== 'dstnat' || ($rule['action'] ?? '') !== 'dst-nat') {
+            throw new Exception('Aturan bukan aturan port forwarding');
+        }
+
+        if (!isAdmin()) {
+            $ownedNames = array_flip(getCustomerStore()->getTunnelNamesByOwner(currentActor()));
+            if (empty($ownedNames)) {
+                throw new Exception('Access denied');
+            }
+
+            $owned_ips = [];
+            foreach ((array)$mikrotik->getPPPSecrets() as $secret) {
+                if (isset($ownedNames[$secret['name'] ?? ''])) {
+                    $owned_ips[] = $secret['remote-address'] ?? '';
+                }
+            }
+
+            if (!in_array($rule['to-addresses'] ?? '', $owned_ips, true)) {
+                throw new Exception('Access denied: aturan port bukan milik tunnel Anda');
+            }
+        }
+
+        $result = $mikrotik->deleteFirewallNAT($nat_id);
+        if ($result === false) {
+            throw new Exception('Gagal menghapus aturan port');
+        }
+
+        if (ob_get_level() > 0) ob_clean();
+        echo json_encode(['success' => true, 'message' => 'Aturan port dihapus']);
+    } catch (Exception $e) {
+        if (ob_get_level() > 0) ob_clean();
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
     }
 }
 

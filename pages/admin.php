@@ -46,7 +46,7 @@ function sanitizeOutput($data, $context = 'html') {
 }
 
 // Check authentication
-checkSession();
+checkSession('admin');
 
 // Session security check
 if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) > SESSION_TIMEOUT) {
@@ -129,6 +129,12 @@ $csrf_token = generateCSRFToken();
                             <a class="nav-link <?php echo $current_page === 'ppp' ? 'active' : ''; ?>" href="ppp.php">
                                 <i class="bi bi-people-fill"></i>
                                 <span>PPP Users</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link <?php echo $current_page === 'customers' ? 'active' : ''; ?>" href="customers.php">
+                                <i class="bi bi-person-vcard"></i>
+                                <span>Pelanggan</span>
                             </a>
                         </li>
                         <li class="nav-item">

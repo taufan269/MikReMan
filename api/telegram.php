@@ -6,7 +6,7 @@ require_once '../includes/auth.php';
 require_once '../includes/config.php';
 
 // Check authentication for all API calls
-requireAuth();
+requireAdmin();
 
 // Get request method and action
 $method = $_SERVER['REQUEST_METHOD'];

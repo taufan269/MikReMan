@@ -32,8 +32,10 @@ if (isset($_SESSION['logged_in']) && $_SESSION['logged_in'] === true) {
     // Update last activity
     $_SESSION['last_activity'] = time();
     
-    // Redirect to admin panel
-    header('Location: pages/admin.php');
+    // Redirect to panel based on role
+    require_once 'includes/users.php';
+    $role = $_SESSION['role'] ?? 'admin';
+    header('Location: pages/' . ($role === 'customer' ? 'client.php' : 'admin.php'));
     exit;
 }
 
@@ -101,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (empty($username) || empty($password)) {
             $error = 'Please enter both username and password.';
             recordFailedAttempt($client_ip);
-        } elseif (authenticate($username, $password)) {
+        } elseif (authenticate($username, $password, $role)) {
             // Successful login
             resetLoginAttempts($client_ip);
             
@@ -110,11 +112,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             $_SESSION['logged_in'] = true;
             $_SESSION['username'] = $username;
+            $_SESSION['role'] = $role;
             $_SESSION['last_activity'] = time();
             $_SESSION['login_time'] = time();
             $_SESSION['created'] = time();
             
-            header('Location: pages/admin.php');
+            header('Location: pages/' . ($role === 'customer' ? 'client.php' : 'admin.php'));
             exit;
         } else {
             $error = 'Invalid username or password.';

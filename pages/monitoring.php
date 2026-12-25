@@ -14,7 +14,7 @@ require_once '../includes/mikrotik.php';
 define('SESSION_TIMEOUT', 3600); // 60 minutes
 
 // Check authentication
-checkSession();
+checkSession('admin');
 
 // Page info
 $current_page = 'monitoring';
@@ -211,6 +211,12 @@ function sanitizeOutput($data, $context = 'html') {
                             <a class="nav-link <?php echo $current_page === 'ppp' ? 'active' : ''; ?>" href="ppp.php">
                                 <i class="bi bi-people-fill"></i>
                                 <span>PPP Users</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link <?php echo $current_page === 'customers' ? 'active' : ''; ?>" href="customers.php">
+                                <i class="bi bi-person-vcard"></i>
+                                <span>Pelanggan</span>
                             </a>
                         </li>
                         <li class="nav-item">

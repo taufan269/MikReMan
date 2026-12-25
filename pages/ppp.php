@@ -14,7 +14,7 @@ require_once '../includes/mikrotik.php';
 define('SESSION_TIMEOUT', 3600); // 60 minutes
 
 // Check authentication
-checkSession();
+checkSession('admin');
 
 // Page info
 $current_page = 'ppp';
@@ -483,6 +483,12 @@ function sanitizeOutput($data, $context = 'html') {
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link <?php echo $current_page === 'customers' ? 'active' : ''; ?>" href="customers.php">
+                                <i class="bi bi-person-vcard"></i>
+                                <span>Pelanggan</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link <?php echo $current_page === 'monitoring' ? 'active' : ''; ?>" href="monitoring.php">
                                 <i class="bi bi-activity"></i>
                                 <span>Monitoring</span>
@@ -721,6 +727,15 @@ function sanitizeOutput($data, $context = 'html') {
                                 </div>
                                 <small class="text-muted">Profile will be set automatically based on selected service</small>
                             </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <select class="form-select" id="userOwner" name="owner">
+                                        <option value="">Admin (tanpa pelanggan)</option>
+                                    </select>
+                                    <label for="userOwner">Pemilik</label>
+                                </div>
+                                <small class="text-muted">Kosongkan untuk tunnel milik admin</small>
+                            </div>
                             <!-- Hidden field for remote address - auto-assigned based on service -->
                             <input type="hidden" id="userRemoteAddress" name="remote_address">
                             <div class="col-md-6">
@@ -854,6 +869,7 @@ function sanitizeOutput($data, $context = 'html') {
                 this.loadActiveSessions();
                 this.updateStats();
                 this.loadAvailableServices();
+                this.loadOwners();
 
                 // Start periodic updates for real-time traffic
                 setInterval(() => {
@@ -1019,6 +1035,25 @@ function sanitizeOutput($data, $context = 'html') {
                 } catch (error) {
                     // Silent error - keep default services
                     console.error('Error loading available services:', error);
+                }
+            }
+
+            async loadOwners() {
+                try {
+                    const response = await fetch('../api/customers.php?action=list', { credentials: 'same-origin' });
+                    const result = await response.json();
+                    if (result.success && result.data) {
+                        const select = document.getElementById('userOwner');
+                        if (!select) return;
+                        result.data.forEach(customer => {
+                            const option = document.createElement('option');
+                            option.value = customer.username;
+                            option.textContent = `${customer.name || customer.username} (${customer.username}) - ${customer.used_tunnels}/${customer.max_tunnels}`;
+                            select.appendChild(option);
+                        });
+                    }
+                } catch (error) {
+                    // Dropdown tetap berisi opsi admin saja.
                 }
             }
 
@@ -1274,6 +1309,7 @@ function sanitizeOutput($data, $context = 'html') {
                                onclick="pppManager.toggleNATRules(event, '${this.escapeHtml(user.name)}', '${user['.id']}')">
                                 ${this.escapeHtml(user.name || '-')}
                             </a>
+                            ${user.owner ? `<span class="badge bg-info text-dark ms-1" title="Pemilik tunnel">${this.escapeHtml(user.owner)}</span>` : ''}
                         </td>
                         <td>
                             <span class="service-badge service-${user.service || 'any'}">

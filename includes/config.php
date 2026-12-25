@@ -188,8 +188,11 @@ function getMaxTunnelPorts() {
     return min($max, 100);
 }
 
-function getDefaultTunnelPorts() {
+function getDefaultTunnelPorts($applyLimit = true) {
     $defaults = ['8291', '8728', '80'];
+    if (!$applyLimit) {
+        return $defaults;
+    }
     return array_slice($defaults, 0, getMaxTunnelPorts());
 }
 ?>

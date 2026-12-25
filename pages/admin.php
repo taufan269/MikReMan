@@ -240,7 +240,7 @@ $csrf_token = generateCSRFToken();
                                             <input type="number" class="form-control" id="max_tunnel_ports" name="max_tunnel_ports" value="3" min="1" max="100" required autocomplete="off">
                                         </div>
                                     </div>
-                                    <small class="text-muted d-block mb-3">Batas jumlah port forwarding (NAT) tiap tunnel. Default 3 port: 8291 (Winbox), 8728 (API), 80 (Web).</small>
+                                    <small class="text-muted d-block mb-3">Batas jumlah port forwarding (NAT) per tunnel untuk pelanggan. Admin bebas menambah port apa saja dan berapa saja. Default 3 port: 8291 (Winbox), 8728 (API), 80 (Web).</small>
                                     
                                     <div class="d-flex gap-2">
                                         <button type="submit" class="btn btn-primary">

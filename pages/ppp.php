@@ -760,7 +760,7 @@ function sanitizeOutput($data, $context = 'html') {
                                            placeholder=" ">
                                     <label for="userPorts">Ports (comma separated)</label>
                                 </div>
-                                <small class="text-muted">Kosongkan untuk default <?php echo sanitizeOutput(implode(', ', getDefaultTunnelPorts())); ?>. Maksimal <?php echo getMaxTunnelPorts(); ?> port per tunnel.</small>
+                                <small class="text-muted">Kosongkan untuk default <?php echo sanitizeOutput(implode(', ', getDefaultTunnelPorts(false))); ?> (Winbox, API, Web). Admin bebas menambah port berapa saja.</small>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-floating">
@@ -1609,7 +1609,6 @@ function sanitizeOutput($data, $context = 'html') {
                 
                 
                 // Validate ports if provided (if empty, default ports will be used)
-                const maxTunnelPorts = <?php echo getMaxTunnelPorts(); ?>;
                 if (userData.ports && userData.ports.trim()) {
                     const ports = userData.ports.split(',').map(p => p.trim()).filter(p => p);
                     const invalidPorts = ports.filter(port => !/^\d{1,5}$/.test(port) || port < 1 || port > 65535);
@@ -1618,17 +1617,13 @@ function sanitizeOutput($data, $context = 'html') {
                         this.showAlert('Invalid port numbers: ' + invalidPorts.join(', '), 'danger');
                         return;
                     }
-                    if (ports.length > maxTunnelPorts) {
-                        this.showAlert('Maksimal ' + maxTunnelPorts + ' port per tunnel.', 'danger');
-                        return;
-                    }
                 }
 
                 // Validate custom public ports when admin filled them in
                 if (userData.public_ports && userData.public_ports.trim()) {
                     const internal = (userData.ports && userData.ports.trim())
                         ? userData.ports.split(',').map(p => p.trim()).filter(p => p)
-                        : <?php echo json_encode(getDefaultTunnelPorts()); ?>;
+                        : <?php echo json_encode(getDefaultTunnelPorts(false)); ?>;
                     const publics = userData.public_ports.split(',').map(p => p.trim());
                     if (publics.length !== internal.length) {
                         this.showAlert('Jumlah port publik harus sama dengan jumlah port internal (' + internal.length + ').', 'danger');
@@ -2025,7 +2020,7 @@ function sanitizeOutput($data, $context = 'html') {
                                     </button>
                                 </div>
                                 <div class="col-12">
-                                    <small class="text-muted">Port publik diisi sesuai urutan port internal (mis. internal <code>80,443</code> publik <code>8080,8443</code>). Kosongkan untuk acak. Maksimal <?php echo getMaxTunnelPorts(); ?> port per tunnel.</small>
+                                    <small class="text-muted">Port publik diisi sesuai urutan port internal (mis. internal <code>80,443</code> publik <code>8080,8443</code>). Kosongkan untuk acak. Admin bebas menambah port berapa saja.</small>
                                 </div>
                             </form>
                         `;
@@ -2049,12 +2044,7 @@ function sanitizeOutput($data, $context = 'html') {
                 const publicPorts = form.querySelector('[name="public_ports"]').value.trim();
                 if (!ports) return;
 
-                const maxTunnelPorts = <?php echo getMaxTunnelPorts(); ?>;
                 const portList = ports.split(',').map(p => p.trim()).filter(Boolean);
-                if (portList.length > maxTunnelPorts) {
-                    this.showAlert('Maksimal ' + maxTunnelPorts + ' port per tunnel.', 'danger');
-                    return;
-                }
                 if (publicPorts && publicPorts.split(',').length !== portList.length) {
                     this.showAlert('Jumlah port publik harus sama dengan jumlah port internal (' + portList.length + ').', 'danger');
                     return;

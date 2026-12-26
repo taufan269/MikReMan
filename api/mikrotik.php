@@ -231,6 +231,14 @@ try {
             addNATPort($input);
             break;
 
+        case 'update_nat_port':
+            requireAdmin();
+            if (empty($input)) {
+                throw new Exception('No input data provided for update_nat_port');
+            }
+            updateNATPort($input);
+            break;
+
         case 'delete_nat_port':
             requireAuth();
             if (empty($input)) {
@@ -2305,6 +2313,101 @@ function addNATPort($input) {
         if (ob_get_level() > 0) ob_clean();
         echo json_encode(['success' => false, 'message' => $e->getMessage()]);
     }
+}
+
+function updateNATPort($input) {
+    try {
+        $user_id = trim((string)($input['user_id'] ?? ''));
+        $nat_id = trim((string)($input['nat_id'] ?? ''));
+        if ($user_id === '' || $nat_id === '') {
+            throw new Exception('User dan aturan NAT wajib diisi');
+        }
+
+        $internal = trim((string)($input['internal_port'] ?? ''));
+        $public = trim((string)($input['public_port'] ?? ''));
+        foreach (['Port internal' => $internal, 'Port publik' => $public] as $label => $value) {
+            if (!ctype_digit($value) || (int)$value < 1 || (int)$value > 65535) {
+                throw new Exception($label . ' tidak valid');
+            }
+        }
+        $internal = (string)(int)$internal;
+        $public = (string)(int)$public;
+
+        $mikrotik = new MikroTikAPI();
+        $user = requireTunnelAccess($mikrotik, $user_id);
+        $remote_address = $user['remote-address'] ?? '';
+        if ($remote_address === '') {
+            throw new Exception('Tunnel belum memiliki IP (remote-address)');
+        }
+
+        $all_nats = (array)$mikrotik->getFirewallNAT();
+        $rule = null;
+        foreach ($all_nats as $nat) {
+            if (($nat['.id'] ?? '') === $nat_id) {
+                $rule = $nat;
+                break;
+            }
+        }
+        if (!$rule) {
+            throw new Exception('Aturan port tidak ditemukan');
+        }
+        if (($rule['to-addresses'] ?? '') !== $remote_address) {
+            throw new Exception('Aturan port bukan milik tunnel ini');
+        }
+
+        foreach ($all_nats as $nat) {
+            if (($nat['.id'] ?? '') === $nat_id) continue;
+
+            if (($nat['to-addresses'] ?? '') === $remote_address
+                && natPortSpecCovers($nat['to-ports'] ?? '', $internal)) {
+                throw new Exception('Port internal ' . $internal . ' sudah dipakai aturan NAT tunnel ini');
+            }
+            if (natPortSpecCovers($nat['dst-port'] ?? '', $public)) {
+                throw new Exception('Port publik ' . $public . ' sudah dipakai aturan NAT lain');
+            }
+        }
+
+        $result = $mikrotik->updateFirewallNAT($nat_id, [
+            'to-ports' => $internal,
+            'dst-port' => $public
+        ]);
+        if ($result === false) {
+            throw new Exception('Gagal memperbarui aturan port');
+        }
+
+        if (ob_get_level() > 0) ob_clean();
+        echo json_encode([
+            'success' => true,
+            'message' => 'Aturan port berhasil diperbarui',
+            'data' => [
+                'nat_id' => $nat_id,
+                'internal_port' => $internal,
+                'public_port' => $public
+            ]
+        ]);
+    } catch (Exception $e) {
+        if (ob_get_level() > 0) ob_clean();
+        echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    }
+}
+
+function natPortSpecCovers($spec, $port) {
+    $port = (string)(int)$port;
+    foreach (explode(',', (string)$spec) as $part) {
+        $part = trim($part);
+        if ($part === '') continue;
+        if (strpos($part, '-') !== false) {
+            $bounds = explode('-', $part, 2);
+            if (ctype_digit(trim($bounds[0])) && ctype_digit(trim($bounds[1]))) {
+                $a = (int)$bounds[0];
+                $b = (int)$bounds[1];
+                if ($a <= (int)$port && (int)$port <= $b) return true;
+            }
+        } elseif (ctype_digit($part) && (string)(int)$part === $port) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function deleteNATPort($input) {

@@ -293,6 +293,22 @@ function sanitizeOutput($data, $context = 'html') {
             overflow-wrap: anywhere;
         }
 
+        .nat-rule-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.25rem;
+        }
+
+        .nat-rule-row .nat-rule-item {
+            margin: 0.25rem 0;
+        }
+
+        .nat-rule-row .btn {
+            min-width: 2.75rem;
+            min-height: 2.75rem;
+        }
+
         .nat-rule-item i {
             margin-right: 0.5rem;
             color: var(--success-color);
@@ -849,6 +865,42 @@ function sanitizeOutput($data, $context = 'html') {
         </div>
     </div>
 
+    <!-- Edit NAT Port Modal -->
+    <div class="modal fade" id="editNatModal" tabindex="-1" aria-labelledby="editNatModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark">
+                <form id="editNatForm">
+                    <div class="modal-header border-secondary">
+                        <h5 class="modal-title" id="editNatModalLabel">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i> Edit Port
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="editNatUserId">
+                        <input type="hidden" id="editNatId">
+                        <p class="small text-muted mb-3">Aturan saat ini: <span id="editNatCurrent" class="font-monospace"></span></p>
+                        <div class="mb-3">
+                            <label for="editNatInternal" class="form-label">Port Internal</label>
+                            <input type="text" class="form-control" id="editNatInternal" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" required autocomplete="off">
+                        </div>
+                        <div class="mb-0">
+                            <label for="editNatPublic" class="form-label">Port Publik</label>
+                            <input type="text" class="form-control" id="editNatPublic" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" required autocomplete="off">
+                            <small class="text-muted">Port publik adalah port yang diakses dari luar.</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg" aria-hidden="true"></i> Simpan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- User Details Modal -->
     <div class="modal fade" id="userDetailsModal" tabindex="-1">
         <div class="modal-dialog modal-lg">
@@ -881,6 +933,7 @@ function sanitizeOutput($data, $context = 'html') {
                 this.selectedUsers = new Set();
                 this.openNATRows = new Set(); // Track which NAT rows are open
                 this.natCache = new Map(); // Cache NAT content per userId
+                this.natRulesByUser = new Map(); // Cache NAT rules per userId
                 this.sortField = 'name';
                 this.sortDirection = 'asc';
                 this.init();
@@ -935,6 +988,11 @@ function sanitizeOutput($data, $context = 'html') {
 
                 if (editUserForm) {
                     editUserForm.addEventListener('submit', (e) => this.handleEditUser(e));
+                }
+
+                const editNatForm = document.getElementById('editNatForm');
+                if (editNatForm) {
+                    editNatForm.addEventListener('submit', (e) => this.handleEditNatPort(e));
                 }
 
                 // Delegated submit for the add-NAT-port forms inside expanded NAT rows
@@ -2002,22 +2060,33 @@ function sanitizeOutput($data, $context = 'html') {
                                 const dstPort = rule['dst-port'] || '';
                                 const toPort = rule['to-ports'] || '';
                                 const protocol = rule['protocol'] || 'tcp';
+                                const natId = rule['.id'] || '';
 
                                 // Format sama dengan User Details: serverIP:dst-port > to-port
                                 const displayText = `${serverIP}:${dstPort} > ${toPort || 'N/A'}`;
                                 const copyText = `${serverIP}:${dstPort}`;
+                                const editButton = natId ? `
+                                    <button type="button" class="btn btn-sm btn-outline-warning btn-action"
+                                            onclick="pppManager.openEditNAT('${this.escapeHtml(userId)}', '${this.escapeHtml(natId)}')"
+                                            title="Edit port" aria-label="Edit port ${this.escapeHtml(displayText)}">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                    </button>
+                                ` : '';
 
                                 return `
-                                    <div class="nat-rule-item nat-rule-clickable"
-                                         role="button" tabindex="0"
-                                         onclick="pppManager.copyNATPort('${this.escapeHtml(copyText)}', event)"
-                                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pppManager.copyNATPort('${this.escapeHtml(copyText)}', event)}"
-                                         title="Click to copy: ${this.escapeHtml(copyText)}"
-                                         aria-label="Copy ${this.escapeHtml(displayText)}">
-                                        <i class="bi bi-arrow-right-circle-fill" aria-hidden="true"></i>
-                                        <span class="badge bg-secondary me-2">${protocol.toUpperCase()}</span>
-                                        <span class="nat-port-text">${this.escapeHtml(displayText)}</span>
-                                        <i class="bi bi-clipboard-check ms-2 copy-icon" aria-hidden="true"></i>
+                                    <div class="nat-rule-row">
+                                        <div class="nat-rule-item nat-rule-clickable"
+                                             role="button" tabindex="0"
+                                             onclick="pppManager.copyNATPort('${this.escapeHtml(copyText)}', event)"
+                                             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pppManager.copyNATPort('${this.escapeHtml(copyText)}', event)}"
+                                             title="Click to copy: ${this.escapeHtml(copyText)}"
+                                             aria-label="Copy ${this.escapeHtml(displayText)}">
+                                            <i class="bi bi-arrow-right-circle-fill" aria-hidden="true"></i>
+                                            <span class="badge bg-secondary me-2">${protocol.toUpperCase()}</span>
+                                            <span class="nat-port-text">${this.escapeHtml(displayText)}</span>
+                                            <i class="bi bi-clipboard-check ms-2 copy-icon" aria-hidden="true"></i>
+                                        </div>
+                                        ${editButton}
                                     </div>
                                 `;
                             }).join('');
@@ -2049,7 +2118,8 @@ function sanitizeOutput($data, $context = 'html') {
                             </form>
                         `;
 
-                        // Cache the content and display it
+                        // Cache rules and content for edit form and re-renders
+                        this.natRulesByUser.set(userId, natRules);
                         this.natCache.set(userId, natContent);
                         container.innerHTML = natContent;
                     } else {
@@ -2082,6 +2152,7 @@ function sanitizeOutput($data, $context = 'html') {
                     this.showAlert(res.message || 'Aturan port ditambahkan', res.success ? 'success' : 'danger');
 
                     this.natCache.delete(userId);
+                    this.natRulesByUser.delete(userId);
                     if (this.openNATRows.has(userId)) {
                         const row = document.getElementById(`nat-row-${userId}`);
                         const container = row ? row.querySelector('.nat-details-container') : null;
@@ -2092,6 +2163,71 @@ function sanitizeOutput($data, $context = 'html') {
                     }
                 } catch (error) {
                     this.showAlert('Error adding port: ' + error.message, 'danger');
+                } finally {
+                    this.hideLoading();
+                }
+            }
+
+            openEditNAT(userId, natId) {
+                const rules = this.natRulesByUser.get(userId) || [];
+                const rule = rules.find(r => (r['.id'] || '') === natId);
+                if (!rule) {
+                    this.showAlert('Aturan port tidak ditemukan, muat ulang daftar port.', 'danger');
+                    return;
+                }
+
+                document.getElementById('editNatUserId').value = userId;
+                document.getElementById('editNatId').value = natId;
+                document.getElementById('editNatInternal').value = rule['to-ports'] || '';
+                document.getElementById('editNatPublic').value = rule['dst-port'] || '';
+                document.getElementById('editNatCurrent').textContent =
+                    `${rule['dst-port'] || '-'} > ${rule['to-ports'] || '-'}`;
+
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('editNatModal')).show();
+            }
+
+            async handleEditNatPort(e) {
+                e.preventDefault();
+                const userId = document.getElementById('editNatUserId').value;
+                const natId = document.getElementById('editNatId').value;
+                const internal = document.getElementById('editNatInternal').value.trim();
+                const publicPort = document.getElementById('editNatPublic').value.trim();
+
+                const invalid = [internal, publicPort].find(p => !/^\d{1,5}$/.test(p) || Number(p) < 1 || Number(p) > 65535);
+                if (invalid !== undefined) {
+                    this.showAlert('Port tidak valid. Gunakan angka 1 sampai 65535.', 'danger');
+                    return;
+                }
+
+                try {
+                    this.showLoading();
+                    const res = await this.fetchAPI('update_nat_port', {
+                        user_id: userId,
+                        nat_id: natId,
+                        internal_port: internal,
+                        public_port: publicPort
+                    }, 'POST');
+
+                    if (!res.success) {
+                        throw new Error(res.message || 'Gagal memperbarui aturan port');
+                    }
+
+                    this.showAlert(res.message || 'Aturan port berhasil diperbarui');
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('editNatModal'));
+                    if (modal) modal.hide();
+
+                    this.natCache.delete(userId);
+                    this.natRulesByUser.delete(userId);
+                    if (this.openNATRows.has(userId)) {
+                        const row = document.getElementById(`nat-row-${userId}`);
+                        const container = row ? row.querySelector('.nat-details-container') : null;
+                        if (container) {
+                            container.innerHTML = '<div class="spinner-border spinner-border-sm" role="status"></div><span class="ms-2">Loading NAT rules...</span>';
+                        }
+                        await this.loadNATRules('', userId);
+                    }
+                } catch (error) {
+                    this.showAlert('Error updating port: ' + error.message, 'danger');
                 } finally {
                     this.hideLoading();
                 }

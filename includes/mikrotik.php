@@ -796,6 +796,13 @@ class MikroTikAPI {
     public function addFirewallNAT($data) {
         return $this->makeRequest('/ip/firewall/nat', 'PUT', $data);
     }
+
+    /**
+     * Update firewall NAT rule
+     */
+    public function updateFirewallNAT($id, $data) {
+        return $this->makeRequest('/ip/firewall/nat/' . rawurlencode($id), 'PATCH', $data);
+    }
     
     /**
      * Delete firewall NAT rule

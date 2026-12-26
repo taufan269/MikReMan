@@ -1375,6 +1375,11 @@ function sanitizeOutput($data, $context = 'html') {
                         </td>
                         <td class="cell-actions" data-label="Actions">
                             <div class="table-actions">
+                                <button class="btn btn-sm btn-outline-primary btn-action"
+                                        onclick="pppManager.openPortManager('${userId}')"
+                                        title="Kelola Port" aria-label="Kelola port ${userName}">
+                                    <i class="bi bi-ethernet" aria-hidden="true"></i>
+                                </button>
                                 <button class="btn btn-sm btn-outline-info btn-action"
                                         onclick="pppManager.showUserDetails('${userId}')"
                                         title="View Details" aria-label="View details ${userName}">
@@ -1903,6 +1908,25 @@ function sanitizeOutput($data, $context = 'html') {
                 }
             }
             
+            async openPortManager(userId) {
+                const user = this.users.find(u => u['.id'] === userId);
+                if (!user) return;
+
+                const natRow = document.getElementById(`nat-row-${userId}`);
+                if (!natRow) return;
+
+                if (!natRow.classList.contains('is-open')) {
+                    await this.toggleNATRules({ preventDefault() {} }, user.name, userId);
+                }
+
+                const form = natRow.querySelector('.nat-add-form');
+                if (form) {
+                    natRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    const input = form.querySelector('[name="ports"]');
+                    if (input) input.focus({ preventScroll: true });
+                }
+            }
+
             async toggleNATRules(event, username, userId) {
                 event.preventDefault();
 
